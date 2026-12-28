@@ -5,6 +5,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http_ from 'node:http';
+import net from 'node:net';
 import { startServer, http, adminToken, login } from '../helpers/server.js';
 import { createUser } from '../helpers/users.js';
 
@@ -66,7 +67,14 @@ test('a kiosk session lasts the kiosk days; others keep theirs', { timeout: 3000
   assert.equal(await cookieDays('plain-viewer', 'Plain-View-Pass-1'), 7);
 });
 
-test('a kiosk session from another address ends; an ordinary one is not bound', { timeout: 30000 }, async () => {
+test('a kiosk session from another address ends; an ordinary one is not bound', { timeout: 30000 }, async (t) => {
+  // macOS has no 127.0.0.2 without an alias (ci.yml makes one)
+  const can = await new Promise((resolve) => {
+    const s = net.createServer();
+    s.once('error', () => resolve(false));
+    s.listen(0, '127.0.0.2', () => s.close(() => resolve(true)));
+  });
+  if (!can) { assert.equal(process.platform, 'darwin'); t.skip('127.0.0.2 cannot be bound on this system'); return; }
   const wall = (await login(srv.base, 'wall', 'Wall-Screen-Pass-1')).accessToken;
   assert.equal((await from('127.0.0.1', 'GET', '/api/auth/me', wall)).status, 200);
   assert.equal((await from('127.0.0.2', 'GET', '/api/dashboard', wall)).status, 401, 'copied to another machine');

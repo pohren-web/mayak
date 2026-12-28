@@ -40,6 +40,7 @@ jobs:
       matrix:
         os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || (inputs.only_os != '' && format('["{0}"]', inputs.only_os)) || (github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "windows-latest", "macos-latest"]') || '["ubuntu-latest", "windows-latest"]') }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -51,6 +52,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: go vet ./...
+      - name: A second loopback address, for the tests of another machine (macOS has only 127.0.0.1)
+        if: runner.os == 'macOS'
+        run: sudo ifconfig lo0 alias 127.0.0.2 up
       # builds dist-go/mayak, runs go test ./... and the full black-box suite against it
       - run: npm test
         env:
@@ -75,7 +79,9 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - run: go test -race -count=1 ./...
+      # two tests of internal/fleet fill hundreds of thousands of rows, slow under the
+      # detector: ten minutes, Go's own limit for a package, are too few on a runner
+      - run: go test -race -count=1 -timeout 30m ./...
 
   lint:
     runs-on: ubuntu-latest

@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"mayak/internal/secret"
-	"mayak/internal/store"
+	"mayak/internal/store/storetest"
 )
 
 // A bundle carries the secrets and the pinned identity from one store to
@@ -14,11 +14,7 @@ import (
 func TestBundleRoundTrip(t *testing.T) {
 	ctx := context.Background()
 	from := testStore(t)
-	db, err := store.Open(filepath.Join(t.TempDir(), "other.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { db.Close() })
+	db := storetest.Open(t, filepath.Join(t.TempDir(), "other.db"))
 	key := make([]byte, 32)
 	key[0] = 7 // another instance, another key
 	box, _ := secret.New(key)

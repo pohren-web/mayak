@@ -8,16 +8,12 @@ import (
 	"time"
 
 	"mayak/internal/secret"
-	"mayak/internal/store"
+	"mayak/internal/store/storetest"
 )
 
 func testStore(t *testing.T) *Store {
 	t.Helper()
-	db, err := store.Open(filepath.Join(t.TempDir(), "mayak.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { db.Close() })
+	db := storetest.Open(t, filepath.Join(t.TempDir(), "mayak.db"))
 	box, err := secret.New(make([]byte, 32))
 	if err != nil {
 		t.Fatal(err)

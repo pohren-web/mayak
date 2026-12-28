@@ -18,7 +18,8 @@ const NEW_DATA = 'C:\\ProgramData\\Mayak\\data';
 const KEPT = 'kept from the installed service';
 
 let dir;
-before(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mayak-installer-')); });
+// the long form of the path: TEMP may hold a short one (8.3 names), PowerShell lists the long
+before(() => { dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'mayak-installer-'))); });
 after(() => { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); });
 
 function powershell(name, script, input) {

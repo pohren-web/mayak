@@ -12,13 +12,13 @@ export async function renderActivity(root) {
   const siteName = Object.fromEntries(sites.map((s) => [s.id, s.name]));
   siteName[0] = t('No site');
 
-  const user = el('input', { type: 'text', placeholder: t('user'), list: 'activity-users', style: 'max-width:150px' });
-  const action = el('input', { type: 'text', placeholder: t('action, e.g. device-'), list: 'activity-actions', style: 'max-width:180px' });
+  const user = el('input', { type: 'text', placeholder: t('user'), list: 'activity-users', style: 'max-width:180px' });
+  const action = el('input', { type: 'text', placeholder: t('action, e.g. device-'), list: 'activity-actions', style: 'max-width:210px' });
   const site = el('select', {}, el('option', { value: '' }, t('every site')),
     ...sites.map((s) => el('option', { value: String(s.id) }, s.name)), el('option', { value: '0' }, t('No site')));
   const from = el('input', { type: 'date', title: t('From') });
   const to = el('input', { type: 'date', title: t('To, inclusive') });
-  const q = el('input', { type: 'search', placeholder: t('Search target, detail or address'), style: 'max-width:200px' });
+  const q = el('input', { type: 'search', placeholder: t('Search target, detail or address'), style: 'max-width:230px' });
   const users = el('datalist', { id: 'activity-users' });
   const actions = el('datalist', { id: 'activity-actions' });
   const reset = el('button', { class: 'btn ghost sm', onclick: () => { for (const i of [user, action, from, to, q]) i.value = ''; site.value = ''; load(); } }, t('Reset'));

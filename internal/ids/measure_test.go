@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"mayak/internal/fleet"
-	"mayak/internal/store"
+	"mayak/internal/store/storetest"
 )
 
 // Queue 87: only watched hours count; an hour Mayak was stopped and a long
@@ -120,11 +120,7 @@ func TestMeasuredHours(t *testing.T) {
 // begins anew; what came another way changes nothing.
 func TestTrustedSince(t *testing.T) {
 	ctx := t.Context()
-	db, err := store.Open(filepath.Join(t.TempDir(), "mayak.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
+	db := storetest.Open(t, filepath.Join(t.TempDir(), "mayak.db"))
 	st := &fleet.Store{DB: db}
 	r, err := db.Exec("INSERT INTO devices (name, host) VALUES ('r', '192.0.2.1')")
 	if err != nil {
@@ -156,11 +152,7 @@ func TestTrustedSince(t *testing.T) {
 // the mode or the safety stop does.
 func TestMeasureBegins(t *testing.T) {
 	ctx := t.Context()
-	db, err := store.Open(filepath.Join(t.TempDir(), "mayak.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer db.Close()
+	db := storetest.Open(t, filepath.Join(t.TempDir(), "mayak.db"))
 	cfg := Config{Mode: "audit", Threshold: 5, Window: 10 * time.Minute, MaxPerHour: 20}
 	s := &Service{Store: &fleet.Store{DB: db}, Config: func() Config { return cfg }}
 	base := rulesSince.Add(100 * time.Hour)

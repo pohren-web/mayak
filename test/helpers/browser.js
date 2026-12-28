@@ -49,13 +49,18 @@ export async function openBrowser() {
       const msg = JSON.parse(m.data);
       if (msg.id) {
         const w = waiting.get(msg.id);
+        if (!w) return; // answered after its deadline
         waiting.delete(msg.id);
+        clearTimeout(w.late);
         if (msg.error) w.reject(new Error(`${w.method}: ${msg.error.message}`)); else w.resolve(msg.result);
       } else for (const fn of listeners) fn(msg);
     };
     const send = (method, params = {}, sessionId = undefined) => new Promise((resolve, reject) => {
-      waiting.set(++n, { method, resolve, reject });
-      ws.send(JSON.stringify({ id: n, method, params, sessionId }));
+      // a browser that never answers fails the test instead of holding it for ever
+      const id = ++n;
+      const late = setTimeout(() => { waiting.delete(id); reject(new Error(`${method}: the browser did not answer in 45 s`)); }, 45000);
+      waiting.set(id, { method, resolve, reject, late });
+      ws.send(JSON.stringify({ id, method, params, sessionId }));
     });
     return {
       // a tab with cookies and storage of its own: send(method, params), on(fn),
@@ -67,7 +72,19 @@ export async function openBrowser() {
         const own = (method, params) => send(method, params, sessionId);
         for (const d of ['Page', 'Runtime', 'Network', 'Log']) await own(`${d}.enable`);
         return {
-          send: own,
+          // a reload is over when the new page is there: what is asked in between
+          // may be answered by the old page, or never (seen on macOS)
+          async send(method, params) {
+            if (method !== 'Page.reload') return own(method, params);
+            let hear;
+            const loaded = new Promise((r) => { hear = (m) => { if (m.sessionId === sessionId && m.method === 'Page.loadEventFired') r(); }; });
+            listeners.add(hear);
+            try {
+              const r = await own(method, params);
+              await Promise.race([loaded, sleep(20000, undefined, { ref: false })]);
+              return r;
+            } finally { listeners.delete(hear); }
+          },
           on: (fn) => listeners.add((m) => { if (m.sessionId === sessionId) fn(m); }),
           async run(expression) {
             const r = await own('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
@@ -81,6 +98,7 @@ export async function openBrowser() {
         await Promise.race([gone, sleep(5000)]);
         if (child.exitCode === null) child.kill();
         ws.close();
+        for (const w of waiting.values()) clearTimeout(w.late);
         await removeProfile();
       },
     };

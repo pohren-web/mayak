@@ -13,7 +13,7 @@ import (
 
 	"mayak/internal/fleet"
 	"mayak/internal/secret"
-	"mayak/internal/store"
+	"mayak/internal/store/storetest"
 )
 
 // Every login line of a CHR 7.24.4 log (topics, a tab, the message): failed
@@ -125,11 +125,7 @@ func TestAllowedAndParseCIDR(t *testing.T) {
 
 func testService(t *testing.T) (*Service, *fleet.Store, *[]string) {
 	t.Helper()
-	db, err := store.Open(filepath.Join(t.TempDir(), "mayak.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { db.Close() })
+	db := storetest.Open(t, filepath.Join(t.TempDir(), "mayak.db"))
 	box, _ := secret.New(make([]byte, 32))
 	st := &fleet.Store{DB: db, Box: box, DefaultSSHPort: 22, DefaultAPIPort: 443}
 	told := &[]string{}

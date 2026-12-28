@@ -9,16 +9,12 @@ import (
 	"mayak/internal/auth"
 	"mayak/internal/logrules"
 	"mayak/internal/secret"
-	"mayak/internal/store"
+	"mayak/internal/store/storetest"
 )
 
 func auditStore(t *testing.T) *Store {
 	t.Helper()
-	db, err := store.Open(filepath.Join(t.TempDir(), "mayak.db"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { db.Close() })
+	db := storetest.Open(t, filepath.Join(t.TempDir(), "mayak.db"))
 	box, _ := secret.New(make([]byte, 32))
 	return &Store{DB: db, Box: box, DefaultSSHPort: 22, DefaultAPIPort: 443}
 }
