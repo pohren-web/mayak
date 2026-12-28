@@ -4,7 +4,6 @@ import (
 	"context"
 	"path/filepath"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -130,51 +129,8 @@ func TestPruneLogsLetsOtherWritersIn(t *testing.T) {
 		}
 	}
 
-	other, err := store.OpenWith(path, store.Options{BusyTimeout: 500 * time.Millisecond})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer other.Close()
-	if _, err := other.Exec("CREATE TABLE probe (x INTEGER)"); err != nil {
-		t.Fatal(err)
-	}
-	stop := make(chan struct{})
-	var wg sync.WaitGroup
-	var refused, writes int
-	var worst time.Duration
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		for {
-			select {
-			case <-stop:
-				return
-			default:
-			}
-			t0 := time.Now()
-			if _, err := other.Exec("INSERT INTO probe VALUES (1)"); err != nil {
-				refused++
-			} else {
-				writes++
-			}
-			if d := time.Since(t0); d > worst {
-				worst = d
-			}
-			time.Sleep(5 * time.Millisecond)
-		}
-	}()
-	t0 := time.Now()
-	removed, err := s.PruneLogs(ctx, 30, 1000, nil)
-	took := time.Since(t0)
-	close(stop)
-	wg.Wait()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Logf("pruning took %v; other writer: %d writes, %d refused, worst wait %v", took, writes, refused, worst)
-	if refused > 0 {
-		t.Fatalf("another writer was refused %d time(s) while the logs were pruned (worst wait %v)", refused, worst)
-	}
+	var removed int64
+	besideAnotherWriter(t, path, func() (err error) { removed, err = s.PruneLogs(ctx, 30, 1000, nil); return err })
 	if removed != 299000 {
 		t.Errorf("removed %d rows, want 299000", removed)
 	}

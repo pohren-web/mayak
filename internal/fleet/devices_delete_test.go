@@ -3,9 +3,7 @@ package fleet
 import (
 	"context"
 	"path/filepath"
-	"sync"
 	"testing"
-	"time"
 
 	"mayak/internal/secret"
 	"mayak/internal/store"
@@ -110,53 +108,7 @@ func TestDeleteDeviceLetsOtherWritersIn(t *testing.T) {
 	id := addDevice(t, s, "big-log", nil)
 	fillDevice(t, s, id, 400000)
 
-	other, err := store.OpenWith(path, store.Options{BusyTimeout: 500 * time.Millisecond})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer other.Close()
-	if _, err := other.Exec("CREATE TABLE probe (x INTEGER)"); err != nil {
-		t.Fatal(err)
-	}
-
-	stop := make(chan struct{})
-	var wg sync.WaitGroup
-	var refused, writes int
-	var worst time.Duration
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		for {
-			select {
-			case <-stop:
-				return
-			default:
-			}
-			t0 := time.Now()
-			if _, err := other.Exec("INSERT INTO probe VALUES (1)"); err != nil {
-				refused++
-			} else {
-				writes++
-			}
-			if d := time.Since(t0); d > worst {
-				worst = d
-			}
-			time.Sleep(5 * time.Millisecond)
-		}
-	}()
-
-	t0 := time.Now()
-	err = s.DeleteDevice(ctx, id)
-	took := time.Since(t0)
-	close(stop)
-	wg.Wait()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Logf("delete took %v; other writer: %d writes, %d refused, worst wait %v", took, writes, refused, worst)
-	if refused > 0 {
-		t.Fatalf("another writer was refused %d time(s) while a device was deleted (worst wait %v)", refused, worst)
-	}
+	besideAnotherWriter(t, path, func() error { return s.DeleteDevice(ctx, id) })
 	for tbl, n := range countOwned(t, s, id) {
 		if n != 0 {
 			t.Errorf("%s: %d rows left", tbl, n)
