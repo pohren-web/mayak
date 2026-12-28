@@ -170,8 +170,8 @@ jobs:
             Get-Content "$env:ProgramData\Mayak\logs\mayak.log" -Tail 40 -ErrorAction SilentlyContinue
             throw 'health check failed'
           }
-          function Login($password) {
-            Invoke-RestMethod -Method Post -Uri "$base/api/auth/login" -ContentType 'application/json' -Body (@{ username = 'admin'; password = $password } | ConvertTo-Json)
+          function Login($password, $at = $base) {
+            Invoke-RestMethod -Method Post -Uri "$at/api/auth/login" -ContentType 'application/json' -Body (@{ username = 'admin'; password = $password } | ConvertTo-Json)
           }
           function Acl($path) { (Get-Acl $path).Access | ForEach-Object { $_.IdentityReference.Value } }
 
@@ -193,7 +193,6 @@ jobs:
 
           & (Join-Path $dir 'install.ps1') -Mode demo -Port 3999 -HttpsPort 3997   # re-run = upgrade path, now with HTTPS
           Wait-Health
-          $null = Login 'Upgrade-Check-1'   # data (and key file) still readable after the upgrade (PKG-9)
 
           # HTTPS with the self-signed certificate made in the data folder (SEC-8).
           # The callback is compiled C#: .NET calls it on a thread without a
@@ -202,14 +201,20 @@ jobs:
           [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
           Add-Type -TypeDefinition 'using System.Net.Security; public static class TrustSelfSigned { public static readonly RemoteCertificateValidationCallback Any = (s, c, ch, e) => true; }'
           [System.Net.ServicePointManager]::ServerCertificateValidationCallback = [TrustSelfSigned]::Any
-          $h = Invoke-RestMethod -Uri 'https://127.0.0.1:3997/api/health'
+          $tls = 'https://127.0.0.1:3997'
+          $h = Invoke-RestMethod -Uri "$tls/api/health"
           if (-not $h.https.selfSigned -or -not $h.https.sha256) { throw "HTTPS health: $($h | ConvertTo-Json -Compress)" }
           "HTTPS answers, self-signed certificate $($h.https.sha256)"
           if (-not (Test-Path "$env:ProgramData\Mayak\data\tls\self-signed.key")) { throw 'certificate not kept in the data folder' }
+          # with HTTPS on, plain HTTP takes no password: it answers with the way to HTTPS (REVIEW R16)
+          $code = 0
+          try { $null = Login 'Upgrade-Check-1' } catch { $code = [int] $_.Exception.Response.StatusCode }
+          if ($code -ne 308) { throw "a sign-in over plain HTTP: $code, want 308" }
+          $token = (Login 'Upgrade-Check-1' $tls).accessToken   # data (and key file) still readable after the upgrade (PKG-9)
           $ports = (Get-NetFirewallRule -DisplayName 'Mayak*' | Get-NetFirewallPortFilter).LocalPort
           if ($ports -notcontains '3997') { throw "firewall rule ports: $ports" }
           if (@(Get-NetFirewallRule -DisplayName 'Mayak syslog*').Count -ne 2) { throw 'syslog firewall rules (UDP and TCP 5514) missing' }
-          $st = Invoke-RestMethod -Uri "$base/api/logs/receiver" -Headers @{ Authorization = "Bearer $((Login 'Upgrade-Check-1').accessToken)" }
+          $st = Invoke-RestMethod -Uri "$tls/api/logs/receiver" -Headers @{ Authorization = "Bearer $token" }
           if ($st.status.udp -ne 'listening') { throw "syslog receiver: $($st | ConvertTo-Json -Compress)" }
           $acl = Acl "$env:ProgramData\Mayak\data\.secrets.json"
           "secrets ACL after upgrade: $($acl -join ', ')"
