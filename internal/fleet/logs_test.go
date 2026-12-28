@@ -111,6 +111,7 @@ func TestPruneLogsLetsOtherWritersIn(t *testing.T) {
 	}
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "mayak.db")
+	batches := watchBatches(t)
 	db, err := store.Open(path)
 	if err != nil {
 		t.Fatal(err)
@@ -130,7 +131,7 @@ func TestPruneLogsLetsOtherWritersIn(t *testing.T) {
 	}
 
 	var removed int64
-	besideAnotherWriter(t, path, func() (err error) { removed, err = s.PruneLogs(ctx, 30, 1000, nil); return err })
+	besideAnotherWriter(t, path, batches, func() (err error) { removed, err = s.PruneLogs(ctx, 30, 1000, nil); return err })
 	if removed != 299000 {
 		t.Errorf("removed %d rows, want 299000", removed)
 	}

@@ -98,6 +98,7 @@ func TestDeleteDeviceLetsOtherWritersIn(t *testing.T) {
 	}
 	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "mayak.db")
+	batches := watchBatches(t)
 	db, err := store.Open(path)
 	if err != nil {
 		t.Fatal(err)
@@ -108,7 +109,7 @@ func TestDeleteDeviceLetsOtherWritersIn(t *testing.T) {
 	id := addDevice(t, s, "big-log", nil)
 	fillDevice(t, s, id, 400000)
 
-	besideAnotherWriter(t, path, func() error { return s.DeleteDevice(ctx, id) })
+	besideAnotherWriter(t, path, batches, func() error { return s.DeleteDevice(ctx, id) })
 	for tbl, n := range countOwned(t, s, id) {
 		if n != 0 {
 			t.Errorf("%s: %d rows left", tbl, n)
