@@ -155,3 +155,20 @@ test('bad HTTPS settings stop the start with a message', { timeout: 60000 }, asy
     assert.match(r.output(), expected);
   }
 });
+
+// HTTP sends browsers to HTTPS, and whoever sees /api/health takes the server
+// for ready (this test's own helper, the installer): the HTTPS port is opened
+// first. Found on a Mac: the first request over HTTPS was refused.
+test('HTTP does not answer before the HTTPS port is open', { timeout: 60000 }, async () => {
+  const other = net.createServer();
+  await new Promise((resolve) => { other.listen(0, '127.0.0.1', resolve); });
+  try {
+    const r = await launchServer({ HTTPS_PORT: String(other.address().port), LOG_LEVEL: 'info' });
+    if (r.started) await r.stop();
+    assert.equal(r.started, false, 'started without its HTTPS port');
+    assert.match(r.output(), /cannot listen on .* for HTTPS \(set HTTPS_PORT\)/);
+    assert.doesNotMatch(r.output(), /Mayak \S+ listening/, 'HTTP was served before the HTTPS port was tried');
+  } finally {
+    await new Promise((resolve) => { other.close(resolve); });
+  }
+});

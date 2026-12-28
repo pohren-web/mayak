@@ -421,6 +421,16 @@ func Run(ctx context.Context, cfg *config.Config, restored *fullcopy.Outcome) er
 	if err != nil {
 		return fmt.Errorf("cannot listen on %s (another copy or the service already running? set PORT): %w", addr, err)
 	}
+	// HTTPS is opened before HTTP answers: HTTP sends browsers there, and whoever
+	// sees /api/health (the installer, a monitor) takes the server for ready
+	var tln net.Listener
+	tlsAddr := net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.HTTPSPort))
+	if cm != nil {
+		if tln, err = net.Listen("tcp", tlsAddr); err != nil {
+			ln.Close()
+			return fmt.Errorf("cannot listen on %s for HTTPS (set HTTPS_PORT): %w", tlsAddr, err)
+		}
+	}
 	srv := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
 	serveErr := make(chan error, 2)
 	go func() { serveErr <- srv.Serve(ln) }() // unguarded: net/http recovers every request by itself
@@ -428,12 +438,6 @@ func Run(ctx context.Context, cfg *config.Config, restored *fullcopy.Outcome) er
 
 	var tlsSrv *http.Server
 	if cm != nil {
-		tlsAddr := net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.HTTPSPort))
-		tln, err := net.Listen("tcp", tlsAddr)
-		if err != nil {
-			srv.Close()
-			return fmt.Errorf("cannot listen on %s for HTTPS (set HTTPS_PORT): %w", tlsAddr, err)
-		}
 		tlsSrv = &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute,
 			TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12, GetCertificate: cm.GetCertificate}}
 		go func() { serveErr <- tlsSrv.ServeTLS(tln, "", "") }() // unguarded: as above
