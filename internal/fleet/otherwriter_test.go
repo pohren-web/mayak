@@ -83,11 +83,20 @@ func besideAnotherWriter(t *testing.T, path string, b *batchLog, long func() err
 				return
 			default:
 			}
+			// a transaction takes the write lock as it begins (store.OpenWith): only
+			// that is the wait for a turn. Its commit waits for the disk, which stood
+			// still for 3.5 s on a Windows computer of GitHub.
 			t0 := time.Now()
-			if _, err := other.Exec("INSERT INTO probe VALUES (1)"); err != nil {
-				refused++
-			}
+			tx, err := other.Begin()
 			writes = append(writes, span{t0, time.Since(t0)})
+			if err != nil {
+				refused++
+			} else {
+				_, err = tx.Exec("INSERT INTO probe VALUES (1)")
+				if err2 := tx.Commit(); err != nil || err2 != nil {
+					t.Errorf("the other writer has the lock and cannot write: %v, %v", err, err2)
+				}
+			}
 			time.Sleep(5 * time.Millisecond)
 		}
 	}()
@@ -156,4 +165,40 @@ func TestSlowBatchesGetSmaller(t *testing.T) {
 	if n := batches(time.Hour); n != 2 { // 1000, 2000, the rest
 		t.Errorf("every batch quick: %d pauses, want 2", n)
 	}
+}
+
+// Between two batches there is a pause, and it is longer than the 100 ms
+// SQLite sleeps between two tries for the lock: only so a waiting writer is
+// sure of its turn. Both long deletes, by the least time they can take.
+func TestBatchesPauseLongerThanSQLiteSleeps(t *testing.T) {
+	defer func(d time.Duration) { deleteBatchTarget = d }(deleteBatchTarget)
+	deleteBatchTarget = -1 // every batch too slow: 1000, 500, 250, 125, 100, 25 rows
+	if deleteBatchPause <= 100*time.Millisecond {
+		t.Errorf("a pause of %v", deleteBatchPause)
+	}
+	ctx := context.Background()
+	s := testStore(t)
+	id := addDevice(t, s, "chatty", nil)
+	fill := func(n int) {
+		rows := make([]LogRow, n)
+		for i := range rows {
+			rows[i] = LogRow{DeviceID: &id, TS: time.Now().UnixMilli(), Src: "198.51.100.7", Severity: 6, Message: "flood"}
+		}
+		if err := s.InsertLogs(ctx, rows); err != nil {
+			t.Fatal(err)
+		}
+	}
+	least := func(what string, f func() error) {
+		t0 := time.Now()
+		if err := f(); err != nil {
+			t.Fatal(err)
+		}
+		if took := time.Since(t0); took < 5*100*time.Millisecond {
+			t.Errorf("%s: 2000 rows in %v, no room for five pauses", what, took)
+		}
+	}
+	fill(2100)
+	least("pruning", func() error { _, err := s.PruneLogs(ctx, 30, 100, nil); return err })
+	fill(1900)
+	least("deleting a device", func() error { return s.DeleteDevice(ctx, id) })
 }
