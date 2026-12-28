@@ -1,0 +1,13 @@
+node_modules/
+data/
+dist/
+.build-cache/
+*.log
+.env
+.DS_Store
+dist-go/
+test/lab/.env
+test/lab/recorded/
+chr-cache/
+/chr/
+chr.pid

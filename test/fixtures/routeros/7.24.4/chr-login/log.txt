@@ -1,0 +1,25 @@
+system,info,account	user admin logged in from 10.0.2.2 via rest-api
+system,info,account	user admin logged in via api
+system,info,account	user mayak-ro logged in from 10.0.2.2 via rest-api
+system,info,account	user mayak-ro logged in via api
+system,error,critical	login failure for user nobody from 172.17.0.1 via ssh
+system,error,critical	login failure for user mayak-ro from 172.17.0.1 via ssh
+system,error,critical	login failure for user nobody from 172.17.0.1 via rest-api
+system,error,critical	login failure for user nobody from 172.17.0.1 via rest-api
+system,info,account	user mayak-ro logged in from 172.17.0.1 via ssh
+system,info,account	user mayak-ro logged out from 172.17.0.1 via ssh
+system,info,account	user mayak-ro logged in from 172.17.0.1 via ssh
+system,info,account	user mayak-ro logged out from 172.17.0.1 via ssh
+system,info,account	user mayak-rw logged in from 172.17.0.1 via ssh
+system,info,account	user mayak-rw logged out from 172.17.0.1 via ssh
+system,info,account	user mayak-rw logged in from 172.17.0.1 via ssh
+system,info,account	user mayak-rw logged out from 172.17.0.1 via ssh
+system,info,account	user mayak-ro logged in from 172.17.0.1 via ssh
+system,info,account	user mayak-ro logged out from 172.17.0.1 via ssh
+system,info,account	user mayak-rw logged in from 172.17.0.1 via rest-api
+system,info,account	user mayak-rw logged in via api
+system,error,critical	login failure for user nobody from 172.17.0.1 via rest-api
+system,error,critical	login failure for user nobody from 172.17.0.1 via rest-api
+system,info,account	user mayak-ro logged in from 172.17.0.1 via ssh
+system,info,account	user mayak-ro logged out from 172.17.0.1 via ssh
+system,info,account	user mayak-ro logged in from 172.17.0.1 via ssh

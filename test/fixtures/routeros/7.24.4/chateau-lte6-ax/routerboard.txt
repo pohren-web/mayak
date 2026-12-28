@@ -1,0 +1,8 @@
+       routerboard: yes                      
+             model: S53UG+5HaxD2HaxD&FG621-EA
+     serial-number: SN000000001              
+     firmware-type: ipq6000                  
+  minimum-firmware: 7.15.2                   
+  current-firmware: 7.24.4                   
+  upgrade-firmware: 7.24.4                   
+

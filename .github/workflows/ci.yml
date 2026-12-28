@@ -1,0 +1,415 @@
+# Mayak CI: Go unit/golden tests + the black-box API suite on three OSes,
+# release build for six targets, the packaged binaries under test, the
+# Windows service installed/upgraded/crashed/removed on a real Windows host
+# (Windows PowerShell 5.1), a real RouterOS (CHR in QEMU) polled over SSH and
+# REST, and the Docker image. Publishing a release: release.yml.
+#
+# Runner minutes of a private repository are limited (macOS counts 10x,
+# Windows 2x). A pull request therefore runs the cheap, most telling part —
+# Linux tests, lint, the CHR — about 10 minutes; Windows tests, the release
+# build, the Windows service and Docker run when main changes; macOS tests
+# only on demand (workflow_dispatch: all three OSes, or only_os) — the full
+# runs of 2026-11-02 used up the month's minutes, mostly on macOS. Before a
+# release: dispatch once on the release commit.
+name: ci
+
+on:
+  # main on push; other branches through their pull request (not twice)
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      only_os:
+        description: 'Test matrix on one OS only (e.g. windows-latest); empty = all three'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest"]' || (inputs.only_os != '' && format('["{0}"]', inputs.only_os)) || (github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "windows-latest", "macos-latest"]') || '["ubuntu-latest", "windows-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: go vet ./...
+      # builds dist-go/mayak, runs go test ./... and the full black-box suite against it
+      - run: npm test
+        env:
+          TEST_SERVER_LOG_DIR: ${{ runner.temp }}/server-logs
+          TEST_SERVER_LOG_LEVEL: info
+          # who holds the SQLite write lock on the slow Windows runner (ADR-0010);
+          # servers and the `mayak user` CLI log waits/holds over 1 s with the caller
+          MAYAK_DB_TRACE: ${{ matrix.os == 'windows-latest' && '1000' || '' }}
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-logs-${{ matrix.os }}
+          path: ${{ runner.temp }}/server-logs
+          retention-days: 7
+
+  # the Go tests under the race detector (REVIEW R18): a data race in a test
+  # or in the code it drives fails the run
+  race:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go test -race -count=1 ./...
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: No known vulnerabilities in the Go used and the modules linked (audit D5)
+        run: node scripts/vulncheck.mjs
+      - name: Windows scripts are ASCII (Windows PowerShell 5.1 reads them as ANSI)
+        run: "! grep -nP '[^\\x00-\\x7F]' packaging/windows/*.ps1 packaging/windows/*.cmd"
+      - name: One version everywhere (package.json, Dockerfile, config.go)
+        run: |
+          v=$(node -p "require('./package.json').version")
+          grep -qx "ARG VERSION=$v" Dockerfile || { echo "Dockerfile: ARG VERSION is not $v"; exit 1; }
+          grep -q "^var Version = \"$v-dev\"$" internal/config/config.go || { echo "config.go: Version is not $v-dev"; exit 1; }
+
+  release:
+    if: github.event_name != 'pull_request'
+    needs: [test, lint]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Build six targets
+        run: npm run build && ls -l dist | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: API suite against the packaged linux-amd64 binary
+        run: |
+          export MAYAK_TEST_CMD="$(ls -d "$PWD"/dist/Mayak-*-linux-amd64)/mayak"
+          npm run test:api
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: |
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  windows-package:
+    needs: release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Unpack
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem dist -Filter 'Mayak-*-windows-amd64.zip' | Select-Object -First 1
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath pkg
+      - name: API suite against the packaged mayak.exe
+        shell: pwsh
+        run: |
+          $env:MAYAK_TEST_CMD = (Get-ChildItem pkg -Recurse -Filter mayak.exe | Select-Object -First 1).FullName
+          npm run test:api
+      - name: Service - install, forced password change, upgrade, crash, uninstall (Windows PowerShell 5.1)
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $base = 'http://127.0.0.1:3999'
+          function Wait-Health {
+            for ($i = 0; $i -lt 60; $i++) {
+              try { if ((Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 "$base/api/health").StatusCode -eq 200) { return } } catch { }
+              Start-Sleep -Seconds 1
+            }
+            Get-Content "$env:ProgramData\Mayak\logs\mayak.log" -Tail 40 -ErrorAction SilentlyContinue
+            throw 'health check failed'
+          }
+          function Login($password) {
+            Invoke-RestMethod -Method Post -Uri "$base/api/auth/login" -ContentType 'application/json' -Body (@{ username = 'admin'; password = $password } | ConvertTo-Json)
+          }
+          function Acl($path) { (Get-Acl $path).Access | ForEach-Object { $_.IdentityReference.Value } }
+
+          $dir = (Get-ChildItem pkg -Directory | Select-Object -First 1).FullName
+          & (Join-Path $dir 'install.ps1') -Mode demo -Port 3999
+          Wait-Health
+          $svc = Get-CimInstance Win32_Service -Filter "Name='Mayak'"
+          "account=$($svc.StartName) start=$($svc.StartMode) state=$($svc.State)"
+          if ($svc.StartName -ne 'NT SERVICE\Mayak') { throw "runs as $($svc.StartName), not the virtual account" }
+          $acl = Acl "$env:ProgramData\Mayak\data"
+          "data ACL: $($acl -join ', ')"
+          if ($acl -notcontains 'NT SERVICE\Mayak') { throw 'service account has no rights on the data folder' }
+          if ($acl -contains 'BUILTIN\Users') { throw 'data folder readable by Users' }
+
+          # first sign-in: the default password must be changed (SEC-4); write before the upgrade
+          $s = Login 'admin'
+          if (-not $s.user.mustChangePassword) { throw 'admin/admin not flagged for a password change' }
+          Invoke-RestMethod -Method Post -Uri "$base/api/auth/password" -Headers @{ Authorization = "Bearer $($s.accessToken)" } -ContentType 'application/json' -Body (@{ currentPassword = 'admin'; newPassword = 'Upgrade-Check-1' } | ConvertTo-Json) | Out-Null
+
+          & (Join-Path $dir 'install.ps1') -Mode demo -Port 3999 -HttpsPort 3997   # re-run = upgrade path, now with HTTPS
+          Wait-Health
+          $null = Login 'Upgrade-Check-1'   # data (and key file) still readable after the upgrade (PKG-9)
+
+          # HTTPS with the self-signed certificate made in the data folder (SEC-8).
+          # The callback is compiled C#: .NET calls it on a thread without a
+          # PowerShell runspace, where a script block `{ $true }` cannot run and
+          # the request fails with "an unexpected error occurred on a send".
+          [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
+          Add-Type -TypeDefinition 'using System.Net.Security; public static class TrustSelfSigned { public static readonly RemoteCertificateValidationCallback Any = (s, c, ch, e) => true; }'
+          [System.Net.ServicePointManager]::ServerCertificateValidationCallback = [TrustSelfSigned]::Any
+          $h = Invoke-RestMethod -Uri 'https://127.0.0.1:3997/api/health'
+          if (-not $h.https.selfSigned -or -not $h.https.sha256) { throw "HTTPS health: $($h | ConvertTo-Json -Compress)" }
+          "HTTPS answers, self-signed certificate $($h.https.sha256)"
+          if (-not (Test-Path "$env:ProgramData\Mayak\data\tls\self-signed.key")) { throw 'certificate not kept in the data folder' }
+          $ports = (Get-NetFirewallRule -DisplayName 'Mayak*' | Get-NetFirewallPortFilter).LocalPort
+          if ($ports -notcontains '3997') { throw "firewall rule ports: $ports" }
+          if (@(Get-NetFirewallRule -DisplayName 'Mayak syslog*').Count -ne 2) { throw 'syslog firewall rules (UDP and TCP 5514) missing' }
+          $st = Invoke-RestMethod -Uri "$base/api/logs/receiver" -Headers @{ Authorization = "Bearer $((Login 'Upgrade-Check-1').accessToken)" }
+          if ($st.status.udp -ne 'listening') { throw "syslog receiver: $($st | ConvertTo-Json -Compress)" }
+          $acl = Acl "$env:ProgramData\Mayak\data\.secrets.json"
+          "secrets ACL after upgrade: $($acl -join ', ')"
+          if ($acl -notcontains 'NT SERVICE\Mayak') { throw 'service account lost access to .secrets.json' }
+          if ($acl -contains 'BUILTIN\Users') { throw '.secrets.json readable by Users' }
+
+          Stop-Process -Name mayak -Force   # crash -> recovery actions restart it (first after 10 s)
+          Start-Sleep -Seconds 2
+          Wait-Health
+          'restarted after a crash'
+
+          # A2 (attack review 2026-11-12): an upgrade keeps the listen address.
+          # Before 0.6.2 it could only be HOST in the service's Environment
+          # value, set by hand; the upgrade deleted it with the service.
+          function Listening { @(Get-NetTCPConnection -State Listen -LocalPort 3999 -ErrorAction SilentlyContinue | ForEach-Object { $_.LocalAddress } | Sort-Object -Unique) }
+          $svcKey = 'HKLM:\SYSTEM\CurrentControlSet\Services\Mayak'
+          New-ItemProperty -Path $svcKey -Name Environment -PropertyType MultiString -Value @('HOST=127.0.0.1') -Force | Out-Null
+          Restart-Service -Name Mayak
+          Wait-Health
+          & (Join-Path $dir 'install.ps1')   # upgrade without a parameter
+          Wait-Health
+          $image = (Get-ItemProperty $svcKey).ImagePath
+          "service command line: $image"
+          if ($image -notmatch '--host 127\.0\.0\.1') { throw 'hand-made HOST not carried over to --host' }
+          if ($image -notmatch '--port 3999 ' -or $image -notmatch '--https-port 3997 ') { throw 'ports not kept (audit D4)' }
+          $l = Listening; "listening on: $($l -join ', ')"
+          if ($l.Count -ne 1 -or $l[0] -ne '127.0.0.1') { throw "upgrade did not keep 127.0.0.1: $($l -join ', ')" }
+          if (Get-NetFirewallRule -DisplayName 'Mayak*' -ErrorAction SilentlyContinue) { throw 'firewall rule left for a loopback address' }
+          # D4 (audit 2026-12-21): read-only and hand-made entries without a parameter stay, until -AllowWrites
+          New-ItemProperty -Path $svcKey -Name Environment -PropertyType MultiString -Value @('NVD_FEED=off') -Force | Out-Null
+          & (Join-Path $dir 'install.ps1') -ReadOnly
+          Wait-Health
+          & (Join-Path $dir 'install.ps1')   # and the next upgrade, from the command line
+          Wait-Health
+          $l = Listening
+          if ($l.Count -ne 1 -or $l[0] -ne '127.0.0.1') { throw "second upgrade did not keep 127.0.0.1: $($l -join ', ')" }
+          if ((Invoke-RestMethod "$base/api/health").readOnly -ne $true) { throw 'an upgrade ended the read-only installation' }
+          if (@((Get-ItemProperty $svcKey).Environment) -notcontains 'NVD_FEED=off') { throw 'NVD_FEED=off lost in an upgrade' }
+          & (Join-Path $dir 'install.ps1') -AllowWrites
+          Wait-Health
+          if ((Invoke-RestMethod "$base/api/health").readOnly) { throw '-AllowWrites did not end the read-only installation' }
+          & (Join-Path $dir 'install.ps1') -ListenAddress 0.0.0.0   # explicit wins
+          Wait-Health
+          $l = Listening
+          if (-not ($l -contains '0.0.0.0' -or $l -contains '::')) { throw "-ListenAddress 0.0.0.0 not applied: $($l -join ', ')" }
+          if (-not (Get-NetFirewallRule -DisplayName 'Mayak web UI*' -ErrorAction SilentlyContinue)) { throw 'no firewall rule for 0.0.0.0' }
+          'listen address kept across upgrades, loopback without a firewall rule'
+
+          & 'C:\Program Files\Mayak\uninstall.ps1' -RemoveData
+          Start-Sleep -Seconds 2
+          if (Get-Service -Name Mayak -ErrorAction SilentlyContinue) { throw 'service still registered' }
+          if (Test-Path 'C:\Program Files\Mayak') { throw 'program folder left behind' }
+          if (Test-Path "$env:ProgramData\Mayak\data") { throw 'data folder left behind' }
+          'install, forced password change, upgrade, crash recovery, uninstall - OK'
+
+  chr:
+    # The RouterOS driver against a real RouterOS 7: a CHR in QEMU/KVM on the
+    # runner (ADR-0002). The lab test (one SSH login, read-only account, a
+    # refused write probe), then the server in live mode polling the CHR over
+    # SSH and REST, including a certificate change on the router.
+    needs: [test, lint]
+    runs-on: ubuntu-latest
+    env:
+      CHR_VERSION: 7.24.4
+      # SHA-256 of chr-$CHR_VERSION.img.zip (first seen by CI from download.mikrotik.com
+      # over HTTPS); a new version: set it empty, run once, copy it from the log
+      CHR_ZIP_SHA256: dd678564de45eb7ae27b22f5fb4bd45a67970aed842e1cea96f5dd018d7b00ae
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: QEMU and KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends qemu-system-x86
+      - id: chr-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: chr-cache
+          key: chr-${{ env.CHR_VERSION }}
+      - name: CHR image
+        run: |
+          mkdir -p chr-cache
+          zip="chr-cache/chr-$CHR_VERSION.img.zip"
+          [ -f "$zip" ] || curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "$zip" \
+            "https://download.mikrotik.com/routeros/$CHR_VERSION/chr-$CHR_VERSION.img.zip"
+          sum=$(sha256sum "$zip" | cut -d' ' -f1)
+          echo "chr-$CHR_VERSION.img.zip sha256 $sum" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -n "$CHR_ZIP_SHA256" ] && [ "$sum" != "$CHR_ZIP_SHA256" ]; then echo "checksum mismatch"; exit 1; fi
+          unzip -o "$zip" -d chr
+      # saved right after the download (a plain actions/cache saves only when the whole job passes)
+      - if: steps.chr-cache.outputs.cache-hit != 'true' && env.CHR_ZIP_SHA256 != ''
+        uses: actions/cache/save@v4
+        with:
+          path: chr-cache
+          key: chr-${{ env.CHR_VERSION }}
+      - name: Boot and prepare the CHR
+        run: |
+          pw=$(openssl rand -hex 16)
+          echo "::add-mask::$pw"
+          echo "MAYAK_LAB_PASSWORD=$pw" >> "$GITHUB_ENV"
+          MAYAK_LAB_PASSWORD=$pw bash scripts/chr/ci-chr.sh "chr/chr-$CHR_VERSION.img"
+      - name: Lab test (SSH driver, read-only account)
+        env:
+          MAYAK_LAB_ADDR: 127.0.0.1:2222
+          MAYAK_LAB_USER: mayak-ro
+          MAYAK_LAB_PROBE_WRITE: '1'
+        run: go test -tags lab -count=1 -run LabRouter -v ./internal/routeros
+      - name: What the remote log sends for forged user names (attack review A6, ADR-0011)
+        # fails when a RouterOS no longer escapes what a client sent in the CEF
+        # format, or no longer writes its own fields after a login message
+        env:
+          MAYAK_LAB_ADDR: 127.0.0.1:2222
+          MAYAK_LAB_USER: mayak-ro
+          MAYAK_LAB_CHR_ADMIN: http://127.0.0.1:8080/rest
+          MAYAK_LAB_CHR_API: 127.0.0.1:18728
+          MAYAK_LAB_CHR_FTP: 127.0.0.1:2121
+          MAYAK_LAB_CHR_TELNET: 127.0.0.1:2323
+        run: go test -tags lab -count=1 -timeout 20m -run LabSyslog -v ./internal/syslog
+      - name: Server in live mode against the CHR (SSH, REST, certificate change)
+        run: npm run build:dev && node --test --test-concurrency=1 "test/chr/*.test.js" && node --test test/chr-restore/restore.test.js
+      - name: CHR serial console
+        if: failure()
+        run: tail -n 100 chr-serial.log || true
+
+  chr-upgrade:
+    # A real RouterOS upgrade (SPEC M6.7): a CHR of an older version, upgraded
+    # by the server to the latest of its channel — backup, install, reboot,
+    # back with the new version; refused without the policy permission.
+    # Needs the internet (the CHR downloads from MikroTik): main and on demand.
+    if: github.event_name != 'pull_request'
+    needs: [chr]
+    runs-on: ubuntu-latest
+    env:
+      CHR_VERSION: 7.24.3
+      # SHA-256 of chr-7.24.3.img.zip, first seen from download.mikrotik.com over HTTPS
+      CHR_ZIP_SHA256: 4e5b320bb9b9b38f048cedd2c1ae76fa8afb31eed229f978dfc1fc3b77bf6a71
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: QEMU and KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends qemu-system-x86
+      - id: chr-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: chr-cache
+          key: chr-${{ env.CHR_VERSION }}
+      - name: CHR image
+        run: |
+          mkdir -p chr-cache
+          zip="chr-cache/chr-$CHR_VERSION.img.zip"
+          [ -f "$zip" ] || curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "$zip" \
+            "https://download.mikrotik.com/routeros/$CHR_VERSION/chr-$CHR_VERSION.img.zip"
+          sum=$(sha256sum "$zip" | cut -d' ' -f1)
+          echo "chr-$CHR_VERSION.img.zip sha256 $sum" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$sum" != "$CHR_ZIP_SHA256" ]; then echo "checksum mismatch"; exit 1; fi
+          unzip -o "$zip" -d chr
+      - if: steps.chr-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: chr-cache
+          key: chr-${{ env.CHR_VERSION }}
+      - name: Boot and prepare the CHR
+        run: |
+          pw=$(openssl rand -hex 16)
+          echo "::add-mask::$pw"
+          echo "MAYAK_LAB_PASSWORD=$pw" >> "$GITHUB_ENV"
+          MAYAK_LAB_PASSWORD=$pw bash scripts/chr/ci-chr.sh "chr/chr-$CHR_VERSION.img"
+      - name: The server upgrades the CHR
+        run: npm run build:dev && node --test "test/chr-upgrade/upgrade.test.js"
+      - name: CHR serial console
+        if: failure()
+        run: tail -n 100 chr-serial.log || true
+
+  docker:
+    if: github.event_name != 'pull_request'
+    needs: [test, lint]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t mayak:ci .
+      - name: Container starts as a non-root user and answers /api/health
+        run: |
+          docker run -d --name mayak -p 3998:3000 mayak:ci
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:3998/api/health && break; sleep 1; done
+          curl -fs http://127.0.0.1:3998/api/health
+          test "$(docker exec mayak id -u)" != "0"
+          docker rm -f mayak

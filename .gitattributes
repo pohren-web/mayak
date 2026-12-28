@@ -1,0 +1,16 @@
+* text=auto
+# Windows scripts: cmd.exe needs CRLF; keep PowerShell consistent
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.sh  text eol=lf
+*.exe binary
+*.png binary
+# Go sources: LF everywhere (gofmt)
+*.go  text eol=lf
+go.mod text eol=lf
+go.sum text eol=lf
+# Recorded RouterOS output: byte-exact (CRLF, padding) - never convert
+test/fixtures/** -text
+# Generated Zabbix template: compared byte for byte with what its script builds
+packaging/zabbix/*.json text eol=lf

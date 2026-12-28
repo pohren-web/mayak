@@ -1,0 +1,34 @@
+services:
+  mayak:
+    image: ghcr.io/pohren-web/mayak:latest
+    build: .   # used when the image is not there (docker compose up --build: always)
+    container_name: mayak
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+      # - "3443:3443"   # with HTTPS_PORT=3443 below
+      # Router logs (syslog). On Linux use network_mode: host instead of this
+      # mapping, or every message seems to come from the Docker gateway and
+      # cannot be told apart; Docker Desktop (Windows/macOS) always hides the
+      # sender — run Mayak natively there.
+      # TCP too: only a router's log over TCP counts towards automatic blocking.
+      - "5514:5514/udp"
+      - "5514:5514/tcp"
+    volumes:
+      - mayak-data:/data
+    environment:
+      # 'mock' = built-in simulator (safe, contacts no router); 'live' = real SSH/REST/SNMP polling
+      - MAYAK_PROVIDER=mock
+      # your own routers: MAYAK_PROVIDER=live above, and this with it - Mayak
+      # then never changes a router (docs/INSTALL.md, "Только чтение")
+      # - READ_ONLY=true
+      # - SEED_DEMO=true
+      # HTTPS: a self-signed certificate is made in /data/tls, or put your own
+      # server.crt + server.key there
+      # - HTTPS_PORT=3443
+      # with HTTPS on, plain HTTP redirects to it (except /api/health); to keep plain HTTP too:
+      # - HTTP_REDIRECT=false
+      # ENCRYPTION_KEY is generated into /data/.secrets.json on first start — back it up with the volume.
+
+volumes:
+  mayak-data:

@@ -1,0 +1,6 @@
+Columns: NAME, VALUE, TYPE
+#  NAME                VALUE  TYPE
+0  cpu-temperature     48     C   
+1  board-temperature1  34     C   
+2  psu1-voltage        11.9   V   
+

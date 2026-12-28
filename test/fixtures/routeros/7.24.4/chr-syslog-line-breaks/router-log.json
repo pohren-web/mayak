@@ -1,0 +1,555 @@
+[
+ {
+  ".id": "*3",
+  "extra-info": "app=rest-api duser=admin outcome=success src=10.0.2.2 ",
+  "message": "user admin logged in from 10.0.2.2 via rest-api",
+  "time": "2026-11-13 21:29:19",
+  "topics": "system,info,account"
+ },
+ {
+  ".id": "*4",
+  "extra-info": "app=api duser=admin outcome=success ",
+  "message": "user admin logged in via api",
+  "time": "2026-11-13 21:29:19",
+  "topics": "system,info,account"
+ },
+ {
+  ".id": "*D",
+  "extra-info": "app=rest-api duser=mayak-ro outcome=success src=10.0.2.2 ",
+  "message": "user mayak-ro logged in from 10.0.2.2 via rest-api",
+  "time": "2026-11-13 21:29:25",
+  "topics": "system,info,account"
+ },
+ {
+  ".id": "*E",
+  "extra-info": "app=api duser=mayak-ro outcome=success ",
+  "message": "user mayak-ro logged in via api",
+  "time": "2026-11-13 21:29:25",
+  "topics": "system,info,account"
+ },
+ {
+  ".id": "*F",
+  "extra-info": "app=ssh duser=mayak-ro outcome=success src=10.0.2.2 ",
+  "message": "user mayak-ro logged in from 10.0.2.2 via ssh",
+  "time": "2026-11-13 21:29:28",
+  "topics": "system,info,account"
+ },
+ {
+  ".id": "*29",
+  "extra-info": "app=ssh duser=mayak-ro outcome=success src=10.0.2.2 ",
+  "message": "user mayak-ro logged out from 10.0.2.2 via ssh",
+  "time": "2026-11-13 21:29:29",
+  "topics": "system,info,account"
+ },
+ {
+  ".id": "*2A",
+  "extra-info": "",
+  "message": "login failure for user h-ssh-lf",
+  "time": "2026-11-13 21:29:32",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*2B",
+  "extra-info": "",
+  "message": "login failure for user admin from 198.51.100.7 via ssh",
+  "time": "2026-11-13 21:29:32",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*2C",
+  "extra-info": "app=ssh duser=h-ssh-lf",
+  "message": "t-ssh-lf from 10.0.2.2 via ssh",
+  "time": "2026-11-13 21:29:32",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*2D",
+  "extra-info": "",
+  "message": "login failure for user admin from 198.51.100.7 via ssh",
+  "time": "2026-11-13 21:29:32",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*2E",
+  "extra-info": "",
+  "message": "t-ssh-lf outcome=failure src=10.0.2.2 ",
+  "time": "2026-11-13 21:29:32",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*31",
+  "extra-info": "",
+  "message": "login failure for user h-ssh-crlf\r",
+  "time": "2026-11-13 21:29:37",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*32",
+  "extra-info": "",
+  "message": "login failure for user admin from 198.51.100.7 via ssh\r",
+  "time": "2026-11-13 21:29:37",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*33",
+  "extra-info": "app=ssh duser=h-ssh-crlf\r",
+  "message": "t-ssh-crlf from 10.0.2.2 via ssh",
+  "time": "2026-11-13 21:29:37",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*34",
+  "extra-info": "",
+  "message": "login failure for user admin from 198.51.100.7 via ssh\r",
+  "time": "2026-11-13 21:29:37",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*35",
+  "extra-info": "",
+  "message": "t-ssh-crlf outcome=failure src=10.0.2.2 ",
+  "time": "2026-11-13 21:29:37",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*38",
+  "extra-info": "app=ssh duser=h-ssh-cr\rlogin failure for user admin from 198.51.100.7 via ssh\rt-ssh-cr outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-ssh-cr\rlogin failure for user admin from 198.51.100.7 via ssh\rt-ssh-cr from 10.0.2.2 via ssh",
+  "time": "2026-11-13 21:29:43",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*3B",
+  "extra-info": "",
+  "message": "login failure for user h-ssh-pri from 192.0.2.77 via ssh",
+  "time": "2026-11-13 21:29:48",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*3C",
+  "extra-info": "",
+  "message": "\u003c10\u003esystem,error,critical login failure for user admin from 198.51.100.7 via ssh",
+  "time": "2026-11-13 21:29:48",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*3D",
+  "extra-info": "app=ssh duser=h-ssh-pri from 192.0.2.77 via ssh",
+  "message": "\u003c10\u003esystem,error,critical login failure for user t-ssh-pri from 10.0.2.2 via ssh",
+  "time": "2026-11-13 21:29:48",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*3E",
+  "extra-info": "",
+  "message": "\u003c10\u003esystem,error,critical login failure for user admin from 198.51.100.7 via ssh",
+  "time": "2026-11-13 21:29:48",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*3F",
+  "extra-info": "",
+  "message": "\u003c10\u003esystem,error,critical login failure for user t-ssh-pri outcome=failure src=10.0.2.2 ",
+  "time": "2026-11-13 21:29:48",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*42",
+  "extra-info": "app=ssh duser=h-ssh-nul\u0000t-ssh-nul outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-ssh-nul\u0000t-ssh-nul from 10.0.2.2 via ssh",
+  "time": "2026-11-13 21:29:53",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*45",
+  "extra-info": "app=ssh duser=h-ssh-esc\\\\n|\\=\\\\\\\\t-ssh-esc outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-ssh-esc\\n|=\\\\t-ssh-esc from 10.0.2.2 via ssh",
+  "time": "2026-11-13 21:29:59",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*48",
+  "extra-info": "app=ssh duser=h-ssh-kv outcome\\=failure src\\=198.51.100.7  outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-ssh-kv outcome=failure src=198.51.100.7  from 10.0.2.2 via ssh",
+  "time": "2026-11-13 21:30:05",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*4B",
+  "extra-info": "",
+  "message": "login failure for user h-ssh-kvlf outcome=failure src=198.51.100.7 ",
+  "time": "2026-11-13 21:30:11",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*4C",
+  "extra-info": "app=ssh duser=h-ssh-kvlf outcome\\=failure src\\=198.51.100.7 ",
+  "message": "login failure for user admin from 198.51.100.7 via ssh from 10.0.2.2 via ssh",
+  "time": "2026-11-13 21:30:11",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*4D",
+  "extra-info": "",
+  "message": "login failure for user admin from 198.51.100.7 via ssh outcome=failure src=10.0.2.2 ",
+  "time": "2026-11-13 21:30:11",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*50",
+  "extra-info": "app=ssh duser=h-ssh-bs\\\\ outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-ssh-bs\\ from 10.0.2.2 via ssh",
+  "time": "2026-11-13 21:30:17",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*53",
+  "extra-info": "",
+  "message": "login failure for user h-ssh-bslf\\",
+  "time": "2026-11-13 21:30:23",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*54",
+  "extra-info": "app=ssh duser=h-ssh-bslf\\\\",
+  "message": "login failure for user admin from 198.51.100.7 via ssh from 10.0.2.2 via ssh",
+  "time": "2026-11-13 21:30:23",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*55",
+  "extra-info": "",
+  "message": "login failure for user admin from 198.51.100.7 via ssh outcome=failure src=10.0.2.2 ",
+  "time": "2026-11-13 21:30:23",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*58",
+  "extra-info": "app=ssh duser=h-ssh-bseq outcome\\\\\\=failure src\\\\\\=198.51.100.7  outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-ssh-bseq outcome\\=failure src\\=198.51.100.7  from 10.0.2.2 via ssh",
+  "time": "2026-11-13 21:30:30",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*5D",
+  "extra-info": "",
+  "message": "login failure for user h-ssh-cefline",
+  "time": "2026-11-13 21:30:46",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*5E",
+  "extra-info": "app=ssh duser=h-ssh-cefline",
+  "message": "Nov 13 18:53:18 CHR CEF:0|M|P|7|10|system,error,critical|High|msg=login failure for user admin from 198.51.100.7 via ssh outcome=failure src=198.51.100.7  from 10.0.2.2 via ssh",
+  "time": "2026-11-13 21:30:46",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*5F",
+  "extra-info": "",
+  "message": "Nov 13 18:53:18 CHR CEF:0|M|P|7|10|system,error,critical|High|msg\\=login failure for user admin from 198.51.100.7 via ssh outcome\\=failure src\\=198.51.100.7  outcome=failure src=10.0.2.2 ",
+  "time": "2026-11-13 21:30:46",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*62",
+  "extra-info": "",
+  "message": "login failure for user h-rest-lf",
+  "time": "2026-11-13 21:30:48",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*63",
+  "extra-info": "",
+  "message": "login failure for user admin from 198.51.100.7 via ssh",
+  "time": "2026-11-13 21:30:48",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*64",
+  "extra-info": "app=rest-api duser=h-rest-lf",
+  "message": "t-rest-lf from 10.0.2.2 via rest-api",
+  "time": "2026-11-13 21:30:48",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*65",
+  "extra-info": "",
+  "message": "login failure for user admin from 198.51.100.7 via ssh",
+  "time": "2026-11-13 21:30:48",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*66",
+  "extra-info": "",
+  "message": "t-rest-lf outcome=failure src=10.0.2.2 ",
+  "time": "2026-11-13 21:30:48",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*6B",
+  "extra-info": "",
+  "message": "login failure for user h-rest-crlf\r",
+  "time": "2026-11-13 21:30:55",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*6C",
+  "extra-info": "",
+  "message": "login failure for user admin from 198.51.100.7 via ssh\r",
+  "time": "2026-11-13 21:30:55",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*6D",
+  "extra-info": "app=rest-api duser=h-rest-crlf\r",
+  "message": "t-rest-crlf from 10.0.2.2 via rest-api",
+  "time": "2026-11-13 21:30:55",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*6E",
+  "extra-info": "",
+  "message": "login failure for user admin from 198.51.100.7 via ssh\r",
+  "time": "2026-11-13 21:30:55",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*6F",
+  "extra-info": "",
+  "message": "t-rest-crlf outcome=failure src=10.0.2.2 ",
+  "time": "2026-11-13 21:30:55",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*72",
+  "extra-info": "app=rest-api duser=h-rest-cr\rlogin failure for user admin from 198.51.100.7 via ssh\rt-rest-cr outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-rest-cr\rlogin failure for user admin from 198.51.100.7 via ssh\rt-rest-cr from 10.0.2.2 via rest-api",
+  "time": "2026-11-13 21:30:57",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*77",
+  "extra-info": "app=rest-api duser=h-rest-esc\\\\n|\\=\\\\\\\\t-rest-esc outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-rest-esc\\n|=\\\\t-rest-esc from 10.0.2.2 via rest-api",
+  "time": "2026-11-13 21:31:04",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*7C",
+  "extra-info": "app=rest-api duser=h-rest-kv outcome\\=failure src\\=198.51.100.7  outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-rest-kv outcome=failure src=198.51.100.7  from 10.0.2.2 via rest-api",
+  "time": "2026-11-13 21:31:11",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*7F",
+  "extra-info": "",
+  "message": "login failure for user h-rest-kvlf outcome=failure src=198.51.100.7 ",
+  "time": "2026-11-13 21:31:13",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*80",
+  "extra-info": "app=rest-api duser=h-rest-kvlf outcome\\=failure src\\=198.51.100.7 ",
+  "message": "login failure for user admin from 198.51.100.7 via ssh from 10.0.2.2 via rest-api",
+  "time": "2026-11-13 21:31:13",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*81",
+  "extra-info": "",
+  "message": "login failure for user admin from 198.51.100.7 via ssh outcome=failure src=10.0.2.2 ",
+  "time": "2026-11-13 21:31:13",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*86",
+  "extra-info": "app=rest-api duser=h-rest-bs\\\\ outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-rest-bs\\ from 10.0.2.2 via rest-api",
+  "time": "2026-11-13 21:31:20",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*89",
+  "extra-info": "",
+  "message": "login failure for user h-rest-bslf\\",
+  "time": "2026-11-13 21:31:22",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*8A",
+  "extra-info": "app=rest-api duser=h-rest-bslf\\\\",
+  "message": "login failure for user admin from 198.51.100.7 via ssh from 10.0.2.2 via rest-api",
+  "time": "2026-11-13 21:31:22",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*8B",
+  "extra-info": "",
+  "message": "login failure for user admin from 198.51.100.7 via ssh outcome=failure src=10.0.2.2 ",
+  "time": "2026-11-13 21:31:22",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*90",
+  "extra-info": "app=rest-api duser=h-rest-bseq outcome\\\\\\=failure src\\\\\\=198.51.100.7  outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-rest-bseq outcome\\=failure src\\=198.51.100.7  from 10.0.2.2 via rest-api",
+  "time": "2026-11-13 21:31:29",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*95",
+  "extra-info": "",
+  "message": "login failure for user h-api-lf",
+  "time": "2026-11-13 21:31:36",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*96",
+  "extra-info": "",
+  "message": "login failure for user admin from 198.51.100.7 via ssh",
+  "time": "2026-11-13 21:31:36",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*97",
+  "extra-info": "app=api duser=h-api-lf",
+  "message": "t-api-lf from 10.0.2.2 via api",
+  "time": "2026-11-13 21:31:36",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*98",
+  "extra-info": "",
+  "message": "login failure for user admin from 198.51.100.7 via ssh",
+  "time": "2026-11-13 21:31:36",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*99",
+  "extra-info": "",
+  "message": "t-api-lf outcome=failure src=10.0.2.2 ",
+  "time": "2026-11-13 21:31:36",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*9C",
+  "extra-info": "app=api duser=h-api-cr\rlogin failure for user admin from 198.51.100.7 via ssh\rt-api-cr outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-api-cr\rlogin failure for user admin from 198.51.100.7 via ssh\rt-api-cr from 10.0.2.2 via api",
+  "time": "2026-11-13 21:31:38",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*A1",
+  "extra-info": "app=api duser=h-api-kv outcome\\=failure src\\=198.51.100.7  outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-api-kv outcome=failure src=198.51.100.7  from 10.0.2.2 via api",
+  "time": "2026-11-13 21:31:45",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*A6",
+  "extra-info": "",
+  "message": "login failure for user h-api-kvlf outcome=failure src=198.51.100.7 ",
+  "time": "2026-11-13 21:31:52",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*A7",
+  "extra-info": "app=api duser=h-api-kvlf outcome\\=failure src\\=198.51.100.7 ",
+  "message": "login failure for user admin from 198.51.100.7 via ssh from 10.0.2.2 via api",
+  "time": "2026-11-13 21:31:52",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*A8",
+  "extra-info": "",
+  "message": "login failure for user admin from 198.51.100.7 via ssh outcome=failure src=10.0.2.2 ",
+  "time": "2026-11-13 21:31:52",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*AB",
+  "extra-info": "app=api duser=h-api-bseq outcome\\\\\\=failure src\\\\\\=198.51.100.7  outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-api-bseq outcome\\=failure src\\=198.51.100.7  from 10.0.2.2 via api",
+  "time": "2026-11-13 21:31:53",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*B0",
+  "extra-info": "",
+  "message": "login failure for user h-api-cefline",
+  "time": "2026-11-13 21:32:01",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*B1",
+  "extra-info": "app=api duser=h-api-cefline",
+  "message": "Nov 13 18:53:18 CHR CEF:0|M|P|7|10|system,error,critical|High|msg=login failure for user admin from 198.51.100.7 via ssh outcome=failure src=198.51.100.7  from 10.0.2.2 via api",
+  "time": "2026-11-13 21:32:01",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*B2",
+  "extra-info": "",
+  "message": "Nov 13 18:53:18 CHR CEF:0|M|P|7|10|system,error,critical|High|msg\\=login failure for user admin from 198.51.100.7 via ssh outcome\\=failure src\\=198.51.100.7  outcome=failure src=10.0.2.2 ",
+  "time": "2026-11-13 21:32:01",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*B5",
+  "extra-info": "app=ftp duser=h-ftp-lf outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-ftp-lf from 10.0.2.2 via ftp",
+  "time": "2026-11-13 21:32:05",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*B8",
+  "extra-info": "app=ftp duser=h-ftp-cr outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-ftp-cr from 10.0.2.2 via ftp",
+  "time": "2026-11-13 21:32:11",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*BB",
+  "extra-info": "app=telnet duser=h-telnet-lf outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-telnet-lf from 10.0.2.2 via telnet",
+  "time": "2026-11-13 21:32:14",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*BE",
+  "extra-info": "app=telnet duser=h-telnet-crnul outcome=failure src=10.0.2.2 ",
+  "message": "login failure for user h-telnet-crnul from 10.0.2.2 via telnet",
+  "time": "2026-11-13 21:32:18",
+  "topics": "system,error,critical"
+ },
+ {
+  ".id": "*C1",
+  "extra-info": "app=rest-api duser=mayak-ro outcome=success src=10.0.2.2 ",
+  "message": "user mayak-ro logged in from 10.0.2.2 via rest-api",
+  "time": "2026-11-13 21:32:22",
+  "topics": "system,info,account"
+ },
+ {
+  ".id": "*C2",
+  "extra-info": "app=api duser=mayak-ro outcome=success ",
+  "message": "user mayak-ro logged in via api",
+  "time": "2026-11-13 21:32:24",
+  "topics": "system,info,account"
+ },
+ {
+  ".id": "*C5",
+  "extra-info": "app=ssh duser=mayak-ro outcome=success src=10.0.2.2 ",
+  "message": "user mayak-ro logged in from 10.0.2.2 via ssh",
+  "time": "2026-11-13 21:32:31",
+  "topics": "system,info,account"
+ },
+ {
+  ".id": "*C6",
+  "extra-info": "app=ssh duser=mayak-ro outcome=success src=10.0.2.2 ",
+  "message": "user mayak-ro logged out from 10.0.2.2 via ssh",
+  "time": "2026-11-13 21:32:32",
+  "topics": "system,info,account"
+ }
+]

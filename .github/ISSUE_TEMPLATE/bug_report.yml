@@ -1,0 +1,39 @@
+name: Something is wrong · Ошибка
+description: Mayak shows something wrong, or does not work · Маяк показывает неверное или не работает
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This page is public. Take out passwords, keys, public addresses, serial numbers and names of your network first.
+        A weakness in security? Not here: the **Security** tab → **Report a vulnerability**.
+
+        Эта страница открыта всем. Сначала уберите пароли, ключи, внешние адреса, серийные номера и имена своей сети.
+        Уязвимость? Не здесь: вкладка **Security** → **Report a vulnerability**.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? · Что случилось и что должно было быть?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Mayak (at the bottom of the menu) · Версия Маяка (внизу меню)
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it run? · Где работает?
+      options: [Windows, Linux, macOS, Docker]
+    validations:
+      required: true
+  - type: input
+    id: router
+    attributes:
+      label: Model and RouterOS version, if a router is involved · Модель и версия RouterOS, если дело в роутере
+  - type: textarea
+    id: log
+    attributes:
+      label: Lines of the server's log, cleaned · Строки журнала сервера, без секретов
+      render: text

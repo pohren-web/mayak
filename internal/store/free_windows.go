@@ -1,0 +1,14 @@
+package store
+
+import "golang.org/x/sys/windows"
+
+// FreeSpace: what this process may still write on the disk of dir.
+func FreeSpace(dir string) (uint64, error) {
+	p, err := windows.UTF16PtrFromString(dir)
+	if err != nil {
+		return 0, err
+	}
+	var free uint64
+	err = windows.GetDiskFreeSpaceEx(p, &free, nil, nil)
+	return free, err
+}

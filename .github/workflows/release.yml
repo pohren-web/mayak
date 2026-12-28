@@ -1,0 +1,114 @@
+# Publishes a GitHub release for a version tag (vX.Y.Z): builds the six
+# targets, runs the black-box suite against the packaged linux-amd64 binary,
+# and attaches the zips and SHA256SUMS.txt. The tag must match the version in
+# package.json. Release notes: the version's section of CHANGELOG.md (read
+# from the commit the workflow runs from, so an older tag can be published
+# later with workflow_dispatch). In a public repository the container image
+# follows, for amd64 and arm64: ghcr.io/<owner>/<name>:X.Y.Z and :latest.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to publish, e.g. v0.3.0
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: The tag matches package.json
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if [ "$TAG" != "v$v" ]; then echo "tag $TAG does not match package.json version $v"; exit 1; fi
+      - name: No known vulnerabilities in the Go used and the modules linked (audit D5)
+        run: node scripts/vulncheck.mjs
+      - name: Build six targets
+        run: npm run build && ls -l dist | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: API suite against the packaged linux-amd64 binary
+        run: |
+          export MAYAK_TEST_CMD="$(ls -d "$PWD"/dist/Mayak-*-linux-amd64)/mayak"
+          npm run test:api
+      - name: Release notes
+        run: |
+          git show "${{ github.sha }}:CHANGELOG.md" > changelog.md 2>/dev/null || : > changelog.md
+          awk -v v="${TAG#v}" '$0 ~ "^## " v "( |$)" { on = 1; next } /^## / { on = 0 } on' changelog.md > notes.md
+          if [ ! -s notes.md ]; then echo "Build $TAG." > notes.md; fi
+          cat notes.md
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.zip dist/*.sbom.cdx.json dist/SHA256SUMS.txt --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" dist/*.zip dist/*.sbom.cdx.json dist/SHA256SUMS.txt --verify-tag --title "Mayak $TAG" --notes-file notes.md
+          fi
+
+  image:
+    # a private repository would only fill its owner's package storage
+    if: ${{ !github.event.repository.private }}
+    needs: [publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+      IMAGE: ghcr.io/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: docker/setup-qemu-action@v3   # one adduser of the arm64 image; the program is cross-compiled
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@v3
+      - name: The image starts and answers before it is published
+        run: |
+          docker buildx build --load --build-arg VERSION="${TAG#v}" -t mayak:check .
+          docker run -d --name mayak -p 127.0.0.1:3998:3000 mayak:check
+          for i in $(seq 1 30); do curl -fs http://127.0.0.1:3998/api/health && break; sleep 1; done
+          curl -fs http://127.0.0.1:3998/api/health
+          test "$(docker exec mayak id -u)" != "0"
+          docker exec mayak test -s /usr/share/licenses/mayak/THIRD-PARTY-NOTICES.txt
+          test "$(docker exec mayak mayak --version | grep -c "${TAG#v}")" = "1"
+          docker rm -f mayak
+      - name: Publish for amd64 and arm64
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          image="${IMAGE,,}"   # names of images are in small letters
+          tags=(-t "$image:${TAG#v}")
+          # an older tag published later does not become the latest
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          if [ "$latest" = "$TAG" ]; then tags+=(-t "$image:latest"); fi
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx build --push --platform linux/amd64,linux/arm64 --build-arg VERSION="${TAG#v}" \
+            --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label org.opencontainers.image.version="${TAG#v}" \
+            --label org.opencontainers.image.licenses=AGPL-3.0-only "${tags[@]}" .

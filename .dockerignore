@@ -1,0 +1,11 @@
+.git
+node_modules
+dist
+dist-go
+data
+test
+docs
+packaging
+scripts
+.claude
+.github

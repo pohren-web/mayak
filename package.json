@@ -1,0 +1,27 @@
+{
+  "name": "mayak",
+  "version": "0.8.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "description": "Mayak: self-hosted MikroTik fleet manager. Go backend; this package holds the build script and the black-box test suite.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:dev": "node scripts/build.mjs --dev",
+    "test": "node scripts/build.mjs --dev && go test ./... && node --test \"test/api/*.test.js\"",
+    "test:api": "node --test \"test/api/*.test.js\"",
+    "test:go": "go test ./...",
+    "typecheck": "tsc -p tsconfig.json",
+    "vulncheck": "node scripts/vulncheck.mjs",
+    "start": "node scripts/build.mjs --dev && node scripts/run-dev.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "acorn": "^8.19.2",
+    "net-snmp": "^3.20.0",
+    "typescript": "^7.1.2",
+    "ws": "^8.18.0"
+  }
+}

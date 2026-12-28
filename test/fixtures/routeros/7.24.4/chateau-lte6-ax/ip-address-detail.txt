@@ -1,0 +1,10 @@
+Flags: D - DYNAMIC
+0   address=192.168.88.1/24 network=192.168.88.0 interface=bridge
+    actual-interface=bridge vrf=main
+ 
+1 D address=203.0.113.10/25 network=192.0.2.100 interface=ether2
+    actual-interface=ether2 vrf=main
+ 
+2 D address=192.0.2.10/19 network=192.0.2.11 interface=ether1
+    actual-interface=ether1 vrf=main
+

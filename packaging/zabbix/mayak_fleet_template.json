@@ -1,0 +1,462 @@
+{
+  "zabbix_export": {
+    "version": "6.0",
+    "groups": [
+      {
+        "uuid": "36bff6c29af64692839d077febfc7079",
+        "name": "Templates/Network devices"
+      }
+    ],
+    "templates": [
+      {
+        "uuid": "ee3695f734fc405eb5082eb19ea2fa5e",
+        "template": "Mayak fleet by HTTP",
+        "name": "Mayak fleet by HTTP",
+        "description": "MikroTik routers as Mayak sees them, read from Mayak's API with an API key (role viewer is enough). Never connects to a router. Set {$MAYAK.URL} and {$MAYAK.API.KEY}. See docs/ZABBIX.md.",
+        "groups": [
+          {
+            "name": "Templates/Network devices"
+          }
+        ],
+        "items": [
+          {
+            "uuid": "fcc0c28341e74bb29f3c8e83410016e1",
+            "name": "Mayak: devices (raw)",
+            "type": "HTTP_AGENT",
+            "key": "mayak.devices",
+            "delay": "{$MAYAK.INTERVAL}",
+            "history": "0",
+            "trends": "0",
+            "value_type": "TEXT",
+            "url": "{$MAYAK.URL}/api/devices",
+            "timeout": "15s",
+            "headers": [
+              {
+                "name": "X-API-Key",
+                "value": "{$MAYAK.API.KEY}"
+              }
+            ],
+            "description": "Every device the API key may see, as the last polls left them. Every other item is taken from this one.",
+            "tags": [
+              {
+                "tag": "component",
+                "value": "raw"
+              }
+            ]
+          },
+          {
+            "uuid": "ad9b2f11d7ff463799300a15eda234cc",
+            "name": "Mayak: devices the key sees",
+            "type": "DEPENDENT",
+            "key": "mayak.devices.count",
+            "delay": "0",
+            "value_type": "UNSIGNED",
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "return JSON.parse(value).length;"
+                ],
+                "error_handler": "DISCARD_VALUE"
+              }
+            ],
+            "tags": [
+              {
+                "tag": "component",
+                "value": "mayak"
+              }
+            ],
+            "description": "How many devices the last answer held.",
+            "triggers": [
+              {
+                "uuid": "2a1f498965a247c295ab12ae316aac55",
+                "expression": "nodata(/Mayak fleet by HTTP/mayak.devices.count,{$MAYAK.NODATA})=1",
+                "name": "Mayak does not answer",
+                "priority": "HIGH",
+                "description": "No answer from {$MAYAK.URL} for {$MAYAK.NODATA}: nothing is known about any device. The error of the item \"Mayak: devices (raw)\" says why: 401 - the API key, 421 - the host name (use the IP address or ALLOWED_HOSTS), no connection - Mayak or the network."
+              }
+            ],
+            "master_item": {
+              "key": "mayak.devices"
+            }
+          }
+        ],
+        "discovery_rules": [
+          {
+            "uuid": "f06dfcdb3c7b4aeebefcccaec8780990",
+            "name": "Devices",
+            "type": "DEPENDENT",
+            "key": "mayak.devices.discovery",
+            "delay": "0",
+            "lifetime": "7d",
+            "master_item": {
+              "key": "mayak.devices"
+            },
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "var list = JSON.parse(value), out = [];\nfor (var i = 0; i < list.length; i++) {\n  var d = list[i];\n  if (!d.enabled) continue;\n  out.push({ '{#ID}': String(d.id), '{#NAME}': d.name, '{#HOST}': d.host, '{#SITEID}': d.site_id === null ? '' : String(d.site_id), '{#METHOD}': d.method });\n}\nreturn JSON.stringify(out);"
+                ],
+                "error_handler": "DISCARD_VALUE"
+              }
+            ],
+            "description": "Enabled devices the key may see.",
+            "item_prototypes": [
+              {
+                "uuid": "687a21ffff2d4cfa90e2a9666b548688",
+                "name": "{#NAME}: online",
+                "type": "DEPENDENT",
+                "key": "mayak.device.online[{#ID}]",
+                "delay": "0",
+                "preprocessing": [
+                  {
+                    "type": "JAVASCRIPT",
+                    "parameters": [
+                      "function device(value, id) {\n  var list = JSON.parse(value);\n  for (var i = 0; i < list.length; i++) if (String(list[i].id) === id) return list[i];\n  throw 'device ' + id + ' is not in the answer';\n}\nvar d = device(value, '{#ID}');\nreturn !d.enabled ? 2 : d.status === 'online' ? 1 : 0;"
+                    ],
+                    "error_handler": "DISCARD_VALUE"
+                  }
+                ],
+                "tags": [
+                  {
+                    "tag": "device",
+                    "value": "{#NAME}"
+                  },
+                  {
+                    "tag": "component",
+                    "value": "online"
+                  }
+                ],
+                "value_type": "UNSIGNED",
+                "valuemap": {
+                  "name": "Mayak device online"
+                },
+                "description": "1 when Mayak's last poll found the device online, 0 when not, 2 when the device is paused in Mayak.",
+                "master_item": {
+                  "key": "mayak.devices"
+                }
+              },
+              {
+                "uuid": "163f2996e8f145e184f9f38d8a4383f4",
+                "name": "{#NAME}: status",
+                "type": "DEPENDENT",
+                "key": "mayak.device.status[{#ID}]",
+                "delay": "0",
+                "preprocessing": [
+                  {
+                    "type": "JAVASCRIPT",
+                    "parameters": [
+                      "function device(value, id) {\n  var list = JSON.parse(value);\n  for (var i = 0; i < list.length; i++) if (String(list[i].id) === id) return list[i];\n  throw 'device ' + id + ' is not in the answer';\n}\nvar d = device(value, '{#ID}');\nreturn d.enabled ? d.status : 'paused';"
+                    ],
+                    "error_handler": "DISCARD_VALUE"
+                  }
+                ],
+                "tags": [
+                  {
+                    "tag": "device",
+                    "value": "{#NAME}"
+                  },
+                  {
+                    "tag": "component",
+                    "value": "status"
+                  }
+                ],
+                "value_type": "CHAR",
+                "history": "7d",
+                "trends": "0",
+                "master_item": {
+                  "key": "mayak.devices"
+                }
+              },
+              {
+                "uuid": "034fc117e6c94a6ba93d29bcdd1667fa",
+                "name": "{#NAME}: CPU load",
+                "type": "DEPENDENT",
+                "key": "mayak.device.cpu[{#ID}]",
+                "delay": "0",
+                "preprocessing": [
+                  {
+                    "type": "JAVASCRIPT",
+                    "parameters": [
+                      "function device(value, id) {\n  var list = JSON.parse(value);\n  for (var i = 0; i < list.length; i++) if (String(list[i].id) === id) return list[i];\n  throw 'device ' + id + ' is not in the answer';\n}\nvar d = device(value, '{#ID}'), v = d.cpu;\nif (!d.enabled) throw 'paused';\nif (v === null || v === undefined) throw 'not read';\nreturn v;"
+                    ],
+                    "error_handler": "DISCARD_VALUE"
+                  }
+                ],
+                "tags": [
+                  {
+                    "tag": "device",
+                    "value": "{#NAME}"
+                  },
+                  {
+                    "tag": "component",
+                    "value": "cpu"
+                  }
+                ],
+                "value_type": "FLOAT",
+                "units": "%",
+                "master_item": {
+                  "key": "mayak.devices"
+                }
+              },
+              {
+                "uuid": "58ac1c3e13604cf683a3871aeb108122",
+                "name": "{#NAME}: RAM used",
+                "type": "DEPENDENT",
+                "key": "mayak.device.memory[{#ID}]",
+                "delay": "0",
+                "preprocessing": [
+                  {
+                    "type": "JAVASCRIPT",
+                    "parameters": [
+                      "function device(value, id) {\n  var list = JSON.parse(value);\n  for (var i = 0; i < list.length; i++) if (String(list[i].id) === id) return list[i];\n  throw 'device ' + id + ' is not in the answer';\n}\nvar d = device(value, '{#ID}'), v = d.memory;\nif (!d.enabled) throw 'paused';\nif (v === null || v === undefined) throw 'not read';\nreturn v;"
+                    ],
+                    "error_handler": "DISCARD_VALUE"
+                  }
+                ],
+                "tags": [
+                  {
+                    "tag": "device",
+                    "value": "{#NAME}"
+                  },
+                  {
+                    "tag": "component",
+                    "value": "memory"
+                  }
+                ],
+                "value_type": "FLOAT",
+                "units": "%",
+                "master_item": {
+                  "key": "mayak.devices"
+                }
+              },
+              {
+                "uuid": "26e3382887f6467781e364895eb72ceb",
+                "name": "{#NAME}: temperature",
+                "type": "DEPENDENT",
+                "key": "mayak.device.temperature[{#ID}]",
+                "delay": "0",
+                "preprocessing": [
+                  {
+                    "type": "JAVASCRIPT",
+                    "parameters": [
+                      "function device(value, id) {\n  var list = JSON.parse(value);\n  for (var i = 0; i < list.length; i++) if (String(list[i].id) === id) return list[i];\n  throw 'device ' + id + ' is not in the answer';\n}\nvar d = device(value, '{#ID}'), v = d.temperature;\nif (!d.enabled) throw 'paused';\nif (v === null || v === undefined) throw 'not read';\nreturn v;"
+                    ],
+                    "error_handler": "DISCARD_VALUE"
+                  }
+                ],
+                "tags": [
+                  {
+                    "tag": "device",
+                    "value": "{#NAME}"
+                  },
+                  {
+                    "tag": "component",
+                    "value": "temperature"
+                  }
+                ],
+                "value_type": "FLOAT",
+                "units": "°C",
+                "master_item": {
+                  "key": "mayak.devices"
+                }
+              },
+              {
+                "uuid": "1e58e9c52a414b3fadbaa8129d0ead7b",
+                "name": "{#NAME}: voltage",
+                "type": "DEPENDENT",
+                "key": "mayak.device.voltage[{#ID}]",
+                "delay": "0",
+                "preprocessing": [
+                  {
+                    "type": "JAVASCRIPT",
+                    "parameters": [
+                      "function device(value, id) {\n  var list = JSON.parse(value);\n  for (var i = 0; i < list.length; i++) if (String(list[i].id) === id) return list[i];\n  throw 'device ' + id + ' is not in the answer';\n}\nvar d = device(value, '{#ID}'), v = d.voltage;\nif (!d.enabled) throw 'paused';\nif (v === null || v === undefined) throw 'not read';\nreturn v;"
+                    ],
+                    "error_handler": "DISCARD_VALUE"
+                  }
+                ],
+                "tags": [
+                  {
+                    "tag": "device",
+                    "value": "{#NAME}"
+                  },
+                  {
+                    "tag": "component",
+                    "value": "voltage"
+                  }
+                ],
+                "value_type": "FLOAT",
+                "units": "V",
+                "master_item": {
+                  "key": "mayak.devices"
+                }
+              },
+              {
+                "uuid": "bf6c5488dc344d88b15e0b62c10d64fb",
+                "name": "{#NAME}: uptime",
+                "type": "DEPENDENT",
+                "key": "mayak.device.uptime[{#ID}]",
+                "delay": "0",
+                "preprocessing": [
+                  {
+                    "type": "JAVASCRIPT",
+                    "parameters": [
+                      "function device(value, id) {\n  var list = JSON.parse(value);\n  for (var i = 0; i < list.length; i++) if (String(list[i].id) === id) return list[i];\n  throw 'device ' + id + ' is not in the answer';\n}\nvar d = device(value, '{#ID}'), u = d.uptime;\nif (!d.enabled) throw 'paused';\nif (!u) throw 'not read';\nu = u.replace(/ /g, '');\nvar secs = { w: 604800, d: 86400, h: 3600, m: 60, s: 1 }, total = 0, m, re = /(\\d+)(ms|w|d|h|m|s)/g, any = false;\nwhile ((m = re.exec(u)) !== null) { any = true; if (m[2] !== 'ms') total += parseInt(m[1], 10) * secs[m[2]]; }\nvar c = /(\\d+):(\\d+):(\\d+)$/.exec(u);\nif (c) { any = true; total += parseInt(c[1], 10) * 3600 + parseInt(c[2], 10) * 60 + parseInt(c[3], 10); }\nif (!any) throw 'uptime ' + u;\nreturn total;"
+                    ],
+                    "error_handler": "DISCARD_VALUE"
+                  }
+                ],
+                "tags": [
+                  {
+                    "tag": "device",
+                    "value": "{#NAME}"
+                  },
+                  {
+                    "tag": "component",
+                    "value": "uptime"
+                  }
+                ],
+                "value_type": "UNSIGNED",
+                "units": "uptime",
+                "master_item": {
+                  "key": "mayak.devices"
+                }
+              }
+            ],
+            "trigger_prototypes": [
+              {
+                "uuid": "32d1b0cd52fb4c04b326022faee36ddd",
+                "name": "{#NAME} ({#HOST}) is not online",
+                "expression": "max(/Mayak fleet by HTTP/mayak.device.online[{#ID}],{$MAYAK.OFFLINE.TIME})=0",
+                "priority": "HIGH",
+                "description": "Mayak has not found the device online for {$MAYAK.OFFLINE.TIME}. Its status item says why (offline, auth-failed, key-changed…)."
+              },
+              {
+                "uuid": "d27faa1c6fb94de48ab3867f9d57f989",
+                "name": "{#NAME}: CPU over {$MAYAK.CPU.MAX}% for 15 minutes",
+                "expression": "min(/Mayak fleet by HTTP/mayak.device.cpu[{#ID}],15m)>{$MAYAK.CPU.MAX}",
+                "priority": "WARNING"
+              },
+              {
+                "uuid": "f8c745fb5d604c828584f31aba3d4276",
+                "name": "{#NAME} has restarted",
+                "expression": "last(/Mayak fleet by HTTP/mayak.device.uptime[{#ID}])<600",
+                "priority": "INFO",
+                "manual_close": "YES"
+              }
+            ]
+          },
+          {
+            "uuid": "ef3e6088be4a4245b77ea63b20da2880",
+            "name": "Sensors",
+            "type": "DEPENDENT",
+            "key": "mayak.sensors.discovery",
+            "delay": "0",
+            "lifetime": "7d",
+            "master_item": {
+              "key": "mayak.devices"
+            },
+            "preprocessing": [
+              {
+                "type": "JAVASCRIPT",
+                "parameters": [
+                  "var list = JSON.parse(value), out = [], units = { C: '°C', V: 'V', A: 'A', W: 'W', RPM: 'rpm' };\nfor (var i = 0; i < list.length; i++) {\n  var d = list[i];\n  if (!d.enabled || !d.health) continue;\n  for (var j = 0; j < d.health.length; j++) {\n    var s = d.health[j];\n    if (!units[s.type] || !/^[A-Za-z0-9._-]+$/.test(s.name)) continue;\n    out.push({ '{#ID}': String(d.id), '{#NAME}': d.name, '{#SENSOR}': s.name, '{#UNIT}': units[s.type] });\n  }\n}\nreturn JSON.stringify(out);"
+                ],
+                "error_handler": "DISCARD_VALUE"
+              }
+            ],
+            "description": "Every health sensor with a number (temperature, voltage, current, power, fan speed) of every device.",
+            "item_prototypes": [
+              {
+                "uuid": "231ec1fe36bb411e8b1aeeb39839b707",
+                "name": "{#NAME}: {#SENSOR}",
+                "type": "DEPENDENT",
+                "key": "mayak.sensor[{#ID},{#SENSOR}]",
+                "delay": "0",
+                "value_type": "FLOAT",
+                "units": "{#UNIT}",
+                "preprocessing": [
+                  {
+                    "type": "JAVASCRIPT",
+                    "parameters": [
+                      "function device(value, id) {\n  var list = JSON.parse(value);\n  for (var i = 0; i < list.length; i++) if (String(list[i].id) === id) return list[i];\n  throw 'device ' + id + ' is not in the answer';\n}\nvar d = device(value, '{#ID}'), h = d.health || [];\nif (!d.enabled) throw 'paused';\nif (d.status !== 'online') throw 'not online'; // the sensors kept are of the last good poll\nfor (var i = 0; i < h.length; i++) if (h[i].name === '{#SENSOR}') return parseFloat(h[i].value);\nthrow 'sensor not read';"
+                    ],
+                    "error_handler": "DISCARD_VALUE"
+                  }
+                ],
+                "tags": [
+                  {
+                    "tag": "device",
+                    "value": "{#NAME}"
+                  },
+                  {
+                    "tag": "component",
+                    "value": "sensor"
+                  }
+                ],
+                "master_item": {
+                  "key": "mayak.devices"
+                }
+              }
+            ]
+          }
+        ],
+        "macros": [
+          {
+            "macro": "{$MAYAK.URL}",
+            "value": "http://127.0.0.1:3000",
+            "description": "Mayak's address, as Zabbix reaches it (no slash at the end)."
+          },
+          {
+            "macro": "{$MAYAK.API.KEY}",
+            "type": "SECRET_TEXT",
+            "value": "",
+            "description": "An API key from Mayak (API Keys page), role viewer."
+          },
+          {
+            "macro": "{$MAYAK.INTERVAL}",
+            "value": "1m",
+            "description": "How often Zabbix reads Mayak. More often than Mayak polls gives nothing new."
+          },
+          {
+            "macro": "{$MAYAK.OFFLINE.TIME}",
+            "value": "5m",
+            "description": "How long a device may be not online before the trigger fires."
+          },
+          {
+            "macro": "{$MAYAK.NODATA}",
+            "value": "10m",
+            "description": "How long Mayak may not answer before the trigger fires."
+          },
+          {
+            "macro": "{$MAYAK.CPU.MAX}",
+            "value": "90",
+            "description": "CPU load, %, for the CPU trigger."
+          }
+        ],
+        "valuemaps": [
+          {
+            "uuid": "b091281e83fd43beb72f834841dd0b55",
+            "name": "Mayak device online",
+            "mappings": [
+              {
+                "value": "0",
+                "newvalue": "not online"
+              },
+              {
+                "value": "1",
+                "newvalue": "online"
+              },
+              {
+                "value": "2",
+                "newvalue": "paused"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

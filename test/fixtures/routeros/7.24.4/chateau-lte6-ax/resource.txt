@@ -1,0 +1,19 @@
+                   uptime: 1w9h15m28s               
+                  version: 7.24.4 (stable)          
+               build-time: 2026-09-16 11:32:21      
+          minimum-version: 7.6                      
+              free-memory: 645.1MiB                 
+             total-memory: 1024.0MiB                
+                      cpu: ARM64                    
+                cpu-count: 4                        
+            cpu-frequency: 864MHz                   
+                 cpu-load: 4%                       
+           free-hdd-space: 91.7MiB                  
+          total-hdd-space: 128.0MiB                 
+  write-sect-since-reboot: 5269                     
+         write-sect-total: 376972                   
+               bad-blocks: 0%                       
+        architecture-name: arm64                    
+               board-name: S53UG+5HaxD2HaxD&FG621-EA
+                 platform: MikroTik                 
+

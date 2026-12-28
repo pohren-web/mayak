@@ -1,0 +1,45 @@
+Flags: X - DISABLED; R - RUNNING; S - SLAVE
+0  R  ;;; FirstFibre
+      name="ether1" default-name="ether1" type="ether" mtu=1500 actual-mtu=1500
+      l2mtu=1568 max-l2mtu=9214 vrf=main mac-address=02:00:00:00:00:01
+      last-link-down-time=2026-09-22 05:18:22
+      last-link-up-time=2026-09-22 05:18:41 link-downs=4
+ 
+1  R  ;;; Fibre2
+      name="ether2" default-name="ether2" type="ether" mtu=1500 actual-mtu=1500
+      l2mtu=1568 max-l2mtu=9214 vrf=main mac-address=02:00:00:00:00:02
+      last-link-up-time=2026-09-19 05:30:57 link-downs=0
+ 
+2   S name="ether3" default-name="ether3" type="ether" mtu=1500 actual-mtu=1500
+      l2mtu=1568 max-l2mtu=9214 vrf=main mac-address=02:00:00:00:00:03
+      link-downs=0
+ 
+3   S name="ether4" default-name="ether4" type="ether" mtu=1500 actual-mtu=1500
+      l2mtu=1568 max-l2mtu=9214 vrf=main mac-address=02:00:00:00:00:04
+      link-downs=0
+ 
+4   S name="ether5" default-name="ether5" type="ether" mtu=1500 actual-mtu=1500
+      l2mtu=1568 max-l2mtu=9214 vrf=main mac-address=02:00:00:00:00:05
+      link-downs=0
+ 
+5  R  ;;; defconf
+      name="bridge" type="bridge" mtu=auto actual-mtu=1500 l2mtu=1560 vrf=main
+      mac-address=02:00:00:00:00:01 last-link-up-time=2026-09-19 05:30:40
+      link-downs=0
+ 
+6  R  name="lo" type="loopback" mtu=65536 actual-mtu=65536 vrf=main
+      mac-address=02:00:00:00:00:06 last-link-up-time=2026-09-19 05:30:40
+      link-downs=0
+ 
+7 X   name="lte1" default-name="lte1" type="lte" mtu=1500 actual-mtu=1500
+      vrf=main mac-address=02:00:00:00:00:07 link-downs=0
+ 
+8  RS name="wifi1" default-name="wifi1" type="wifi" actual-mtu=1500 l2mtu=1560
+      max-l2mtu=1560 vrf=main mac-address=02:00:00:00:00:08
+      last-link-up-time=2026-09-19 05:32:24 link-downs=0
+ 
+9   S name="wifi2" default-name="wifi2" type="wifi" actual-mtu=1500 l2mtu=1560
+      max-l2mtu=1560 vrf=main mac-address=02:00:00:00:00:09
+      last-link-down-time=2026-09-26 10:54:14
+      last-link-up-time=2026-09-26 07:09:49 link-downs=20
+

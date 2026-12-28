@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A weakness in security · Уязвимость
+    url: https://github.com/pohren-web/mayak/security/advisories/new
+    about: Seen by the maintainers only · Увидят только владельцы проекта
