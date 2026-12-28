@@ -152,12 +152,14 @@ func TestAFloodOfForgedAttacks(t *testing.T) {
 	})
 	gw := device(t, st, "ok-gw", "198.18.0.1", "mayak-ro")
 	optIn(t, st, gw)
+	start := time.Now()
 	for n := 1; n <= 200; n++ { // the last one is real
 		for i := 0; i < 3; i++ {
 			s.ObserveFrom(ctx, gw, time.Now(), "login failure for user admin from "+netip.AddrFrom4([4]byte{203, 0, 113, byte(n)}).String()+" via ssh", true)
 		}
 	}
 	waitUntil(t, "the real one blocked", func() bool { return len(activity(t, st, "ids-block")) == 1 })
+	most := max(10, int(time.Since(start)/s.LogEvery)+2) // one in LogEvery, however long a slow computer takes
 	ex.mu.Lock()
 	defer ex.mu.Unlock()
 	if len(ex.runs) != 1 || !strings.Contains(ex.runs[0], "203.0.113.200") {
@@ -168,8 +170,8 @@ func TestAFloodOfForgedAttacks(t *testing.T) {
 	}
 	mu.Lock()
 	defer mu.Unlock()
-	if reads > 10 {
-		t.Errorf("%d readings of one router's log", reads)
+	if reads > most {
+		t.Errorf("%d readings of one router's log, want %d at most", reads, most)
 	}
 	if n := len(activity(t, st, "ids-unconfirmed")); n != 1 {
 		t.Errorf("told %d times", n)

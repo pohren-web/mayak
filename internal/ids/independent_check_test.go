@@ -76,7 +76,11 @@ func TestV1AReleaseWaitsForARouterThatIsOff(t *testing.T) {
 	c2, stop2 := context.WithCancel(ctx)
 	defer stop2()
 	go again.Run(c2)
-	waitUntil(t, "released", func() bool { return reflect.DeepEqual(results(s, ip), []string{"release:"}) })
+	// the first round of Run prunes, too: once released, the row may be gone already
+	waitUntil(t, "released", func() bool {
+		r := results(s, ip)
+		return ex.count(ip) >= 2 && (r == nil || reflect.DeepEqual(r, []string{"release:"}))
+	})
 	if n := ex.count(ip); n != 2 {
 		t.Errorf("%d writes, want the block and the release", n)
 	}

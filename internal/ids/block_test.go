@@ -249,7 +249,8 @@ func autoService(t *testing.T, maxPerHour int, setup ...func(*Service)) (*Servic
 
 func waitUntil(t *testing.T, what string, ok func() bool) {
 	t.Helper()
-	for i := 0; i < 200; i++ {
+	// half a minute: under the race detector on a busy runner 4 s were too few
+	for end := time.Now().Add(30 * time.Second); time.Now().Before(end); {
 		if ok() {
 			return
 		}
