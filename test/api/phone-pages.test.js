@@ -97,8 +97,10 @@ for (const [lang, filters, how] of [['ru', 'Фильтры', 'Вид'], ['uk', '
 
 test('148: the page of a device has tabs on a phone; its state on each; a link and the way back open the tab', { skip, timeout: 120000 }, async () => {
   const [phone, wide] = await Promise.all([open(PHONE, 'ru'), open(WIDE, 'ru')]);
-  // as painted: a block that comes late is put into its tab before the next frame, not in the same step
-  const sections = `new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => r([...document.querySelectorAll('main h2[data-sec]')].filter((x) => x.getClientRects().length).map((x) => x.dataset.sec)))); })`;
+  // as painted: a block that comes late is put into its tab in the frame that would
+  // show it. A ResizeObserver is told after every requestAnimationFrame of a frame
+  // and before the paint; asked at another moment, the page is caught halfway
+  const sections = `new Promise((r) => { requestAnimationFrame(() => { const o = new ResizeObserver(() => { o.disconnect(); r([...document.querySelectorAll('main h2[data-sec]')].filter((x) => x.getClientRects().length).map((x) => x.dataset.sec)); }); o.observe(document.body); }); })`;
   const active = `document.querySelector('.secnav a.active')?.dataset.to`;
   await phone.go(`#/devices/${online}`, `document.querySelectorAll('.secnav a').length > 5`);
   await new Promise((r) => { setTimeout(r, 1500); }); // the blocks that load later
