@@ -305,11 +305,18 @@ function Get-OtherEnvironment([string[]] $Environment, [hashtable] $Given, [bool
 
 # Who, besides administrators and the owner of the files, may change what is in
 # a folder (audit D58). This script runs as administrator from that folder: a
-# program put there by somebody else would run with the same rights.
+# program put there by somebody else would run with the same rights. Not with
+# Get-Acl first: started from PowerShell 7 through install.cmd, Windows
+# PowerShell finds the modules of the other one and cannot load it.
 function Get-FolderWriter([string] $Path) {
     $wide = @{ 'S-1-1-0' = 'Everyone'; 'S-1-5-11' = 'Authenticated Users'; 'S-1-5-32-545' = 'Users'; 'S-1-5-4' = 'INTERACTIVE' }
     $write = [System.Security.AccessControl.FileSystemRights] 'WriteData, AppendData, Delete, DeleteSubdirectoriesAndFiles, ChangePermissions, TakeOwnership'
-    try { $rules = (Get-Acl -LiteralPath $Path).GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier]) } catch { return }
+    try { $acl = [System.IO.Directory]::GetAccessControl($Path) }
+    catch {
+        try { $acl = Get-Acl -LiteralPath $Path -ErrorAction Stop }
+        catch { Write-Warning "Could not see who may change the files in $Path. This script runs from there as administrator: make sure only you can."; return }
+    }
+    $rules = $acl.GetAccessRules($true, $true, [System.Security.Principal.SecurityIdentifier])
     $names = foreach ($r in $rules) {
         if ($r.AccessControlType -eq 'Allow' -and $wide.ContainsKey($r.IdentityReference.Value) -and ($r.FileSystemRights -band $write)) { $wide[$r.IdentityReference.Value] }
     }

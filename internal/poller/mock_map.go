@@ -18,6 +18,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"mayak/internal/fleet"
@@ -56,8 +57,9 @@ func mockMAC(name string) string {
 // mockThing: something plugged in, or on the radio (port "").
 type mockThing struct {
 	port, mac, name, class, comment string
-	static                          bool // no lease: the ARP table alone has its address
-	brief                           bool // switched off soon after the start
+	static                          bool  // no lease: the ARP table alone has its address
+	brief                           bool  // switched off soon after it was first read
+	device                          int64 // whose port it is in
 }
 
 type mockNode struct {
@@ -127,7 +129,7 @@ func (n *mockNode) plug(port func() string) {
 	id := n.t.ID
 	add := func(p, prefix string, i int, name, class, comment string) *mockThing {
 		mac := fmt.Sprintf("%s:%02X:%02X:%02X", prefix, id>>8&255, id&255, i)
-		n.things = append(n.things, mockThing{port: p, mac: mac, name: name, class: class, comment: comment})
+		n.things = append(n.things, mockThing{port: p, mac: mac, name: name, class: class, comment: comment, device: id})
 		return &n.things[len(n.things)-1]
 	}
 	who := strings.ToLower(n.t.Name)
@@ -184,7 +186,15 @@ func (n *mockNode) macs() []string {
 	return out
 }
 
-func (x mockThing) gone() bool { return x.brief && time.Since(mockCertBase) > 12*time.Second }
+// mockMapRead: when the tables of a device were first read. Something switched
+// off can be remembered only when it was seen: counted from the start of the
+// program, a slow computer missed it.
+var mockMapRead sync.Map // device id -> time.Time
+
+func (x mockThing) gone() bool {
+	at, ok := mockMapRead.Load(x.device)
+	return x.brief && ok && time.Since(at.(time.Time)) > 8*time.Second
+}
 
 func (n *mockNode) upPort() string { return "ether2" }
 
@@ -332,6 +342,7 @@ func (n *mockNode) list() []*mockNode {
 // other one empty tables.
 func (m Mock) mapTables(t fleet.Target) []ConfigTable {
 	n := m.network(t)
+	mockMapRead.LoadOrStore(t.ID, time.Now())
 	var hosts, ports, leases, arp, eth []rec
 	host := func(port, mac string) {
 		hosts = append(hosts, rec{"mac-address": mac, "on-interface": port, "bridge": "bridge-local", "vid": "10", "local": "false"})

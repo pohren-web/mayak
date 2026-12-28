@@ -261,6 +261,8 @@ function global:Get-Service { param($Name, $ErrorAction) if ($global:Service -an
 function global:Stop-Service { throw 'stops a service' }
 function global:sc.exe { throw 'calls sc.exe' }
 function global:Start-Sleep { }
+# as when install.cmd is started from PowerShell 7 (found on a GitHub runner)
+function global:Get-Acl { throw 'the module Microsoft.PowerShell.Security could not be loaded' }
 function global:Get-NetTCPConnection { }
 function global:Get-NetUDPEndpoint { }
 function global:Get-NetIPAddress { }

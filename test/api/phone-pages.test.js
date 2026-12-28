@@ -97,7 +97,8 @@ for (const [lang, filters, how] of [['ru', 'Фильтры', 'Вид'], ['uk', '
 
 test('148: the page of a device has tabs on a phone; its state on each; a link and the way back open the tab', { skip, timeout: 120000 }, async () => {
   const [phone, wide] = await Promise.all([open(PHONE, 'ru'), open(WIDE, 'ru')]);
-  const sections = `[...document.querySelectorAll('main h2[data-sec]')].filter((x) => x.getClientRects().length).map((x) => x.dataset.sec)`;
+  // as painted: a block that comes late is put into its tab before the next frame, not in the same step
+  const sections = `new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(() => r([...document.querySelectorAll('main h2[data-sec]')].filter((x) => x.getClientRects().length).map((x) => x.dataset.sec)))); })`;
   const active = `document.querySelector('.secnav a.active')?.dataset.to`;
   await phone.go(`#/devices/${online}`, `document.querySelectorAll('.secnav a').length > 5`);
   await new Promise((r) => { setTimeout(r, 1500); }); // the blocks that load later
@@ -141,7 +142,7 @@ test('148: the page of a device has tabs on a phone; its state on each; a link a
   await phone.shot('device-offline');
   // turned on its side, wide enough: the whole page again
   await phone.tab.send('Emulation.setDeviceMetricsOverride', { ...PHONE, width: 1000, height: 390 });
-  await phone.shows(`${sections}.length > 3`);
+  await phone.shows(`${sections}.then((x) => x.length > 3)`);
 });
 
 async function wideTabs(wide) { // on a computer the page is whole
