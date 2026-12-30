@@ -1,6 +1,6 @@
 {
   "name": "mayak",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "license": "AGPL-3.0-only",
   "description": "Mayak: self-hosted MikroTik fleet manager. Go backend; this package holds the build script and the black-box test suite.",

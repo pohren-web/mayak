@@ -19,7 +19,7 @@ RUN { echo "Third-party software linked into Mayak"; \
           if [ -f "$f" ]; then printf '\n==== %s\n\n' "${d#/go/pkg/mod/}"; cat "$f"; fi; \
         done; \
       done; } > /out-notices.txt
-ARG VERSION=0.8.0
+ARG VERSION=0.8.1
 ARG TARGETOS TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags "-s -w -X mayak/internal/config.Version=${VERSION}" -o /out/mayak ./cmd/mayak
 

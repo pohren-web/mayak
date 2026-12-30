@@ -42,11 +42,11 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -64,7 +64,7 @@ jobs:
           # servers and the `mayak user` CLI log waits/holds over 1 s with the caller
           MAYAK_DB_TRACE: ${{ matrix.os == 'windows-latest' && '1000' || '' }}
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: server-logs-${{ matrix.os }}
           path: ${{ runner.temp }}/server-logs
@@ -75,8 +75,8 @@ jobs:
   race:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       # two tests of internal/fleet fill hundreds of thousands of rows, slow under the
@@ -86,13 +86,13 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
       - name: gofmt
         run: test -z "$(gofmt -l . | tee /dev/stderr)"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
       - name: No known vulnerabilities in the Go used and the modules linked (audit D5)
@@ -110,11 +110,11 @@ jobs:
     needs: [test, lint]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -125,7 +125,7 @@ jobs:
         run: |
           export MAYAK_TEST_CMD="$(ls -d "$PWD"/dist/Mayak-*-linux-amd64)/mayak"
           npm run test:api
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: |
@@ -137,13 +137,13 @@ jobs:
     needs: release
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist
@@ -283,11 +283,11 @@ jobs:
       # over HTTPS); a new version: set it empty, run once, copy it from the log
       CHR_ZIP_SHA256: dd678564de45eb7ae27b22f5fb4bd45a67970aed842e1cea96f5dd018d7b00ae
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -300,7 +300,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends qemu-system-x86
       - id: chr-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: chr-cache
           key: chr-${{ env.CHR_VERSION }}
@@ -316,7 +316,7 @@ jobs:
           unzip -o "$zip" -d chr
       # saved right after the download (a plain actions/cache saves only when the whole job passes)
       - if: steps.chr-cache.outputs.cache-hit != 'true' && env.CHR_ZIP_SHA256 != ''
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: chr-cache
           key: chr-${{ env.CHR_VERSION }}
@@ -362,11 +362,11 @@ jobs:
       # SHA-256 of chr-7.24.3.img.zip, first seen from download.mikrotik.com over HTTPS
       CHR_ZIP_SHA256: 4e5b320bb9b9b38f048cedd2c1ae76fa8afb31eed229f978dfc1fc3b77bf6a71
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
           cache: npm
@@ -379,7 +379,7 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends qemu-system-x86
       - id: chr-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: chr-cache
           key: chr-${{ env.CHR_VERSION }}
@@ -394,7 +394,7 @@ jobs:
           if [ "$sum" != "$CHR_ZIP_SHA256" ]; then echo "checksum mismatch"; exit 1; fi
           unzip -o "$zip" -d chr
       - if: steps.chr-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: chr-cache
           key: chr-${{ env.CHR_VERSION }}
@@ -415,7 +415,7 @@ jobs:
     needs: [test, lint]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -t mayak:ci .
       - name: Container starts as a non-root user and answers /api/health
         run: |

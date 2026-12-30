@@ -28,7 +28,7 @@ const AppName = "Mayak"
 const Repository = "pohren-web/mayak"
 
 // Version is overridden at build time: -ldflags "-X mayak/internal/config.Version=..."
-var Version = "0.8.0-dev"
+var Version = "0.8.1-dev"
 
 type Config struct {
 	DataDir string
